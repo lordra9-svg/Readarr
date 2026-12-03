@@ -63,6 +63,13 @@ namespace NzbDrone.Core.Test.ParserTests
             ParseAndVerifyQuality(title, null, 0, Quality.Unknown);
         }
 
+        [TestCase("Some Author - Some Book.opus")]
+        [TestCase("Some Author - Some Book.ogg")]
+        public void should_parse_audio_quality_from_extension(string title)
+        {
+            ParseAndVerifyQuality(title, null, 0, Quality.MP3);
+        }
+
         [TestCase("The Chainsmokers & Coldplay - Something Just Like This")]
         [TestCase("Frank Ocean Blonde 2016")]
         public void quality_parse(string title)

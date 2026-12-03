@@ -6,6 +6,7 @@ namespace NzbDrone.Core.Books.Calibre
     {
         None,
         EPUB,
+        KEPUB,
         AZW3,
         MOBI,
         DOCX,
