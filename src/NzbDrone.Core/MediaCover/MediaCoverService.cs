@@ -378,7 +378,14 @@ namespace NzbDrone.Core.MediaCover
             var books = _bookService.GetBooksByAuthor(message.Author.Id);
             foreach (var book in books)
             {
-                EnsureBookCovers(book);
+                try
+                {
+                    EnsureBookCovers(book);
+                }
+                catch (Exception e)
+                {
+                    _logger.Error(e, "Couldn't ensure covers for {0}", book);
+                }
             }
 
             _eventAggregator.PublishEvent(new MediaCoversUpdatedEvent(message.Author));
