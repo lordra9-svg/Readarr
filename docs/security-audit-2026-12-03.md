@@ -5,13 +5,9 @@ Scope: `develop` at `e440fdfb2` (Readarr fork after the maintenance stack merge)
 ## Results
 
 ### .NET / NuGet
-`dotnet list src/Readarr.sln package --vulnerable --include-transitive` reports one vulnerable package:
+The only vulnerable package was `SixLabors.ImageSharp` 3.1.12 (2 moderate, 4 high). It has been replaced with **SkiaSharp 4.159.0** (MIT) for cover resizing. `dotnet list src/Readarr.sln package --vulnerable --include-transitive` now reports **no vulnerable packages**.
 
-| Package | Version | Advisories | Notes |
-|---|---|---|---|
-| SixLabors.ImageSharp | 3.1.12 | 2 moderate, 4 high | Patched in 3.2.0+, which requires a valid Six Labors key at build time. Current suppressions are documented in `src/Directory.Build.props`. |
-
-No other vulnerable direct or transitive NuGet packages were reported.
+SkiaSharp adds native `libSkiaSharp` assets per RID (~12 MB for linux-x64) and has no GIF encoder; GIF covers are copied at their original size rather than re-encoded.
 
 ### Frontend production dependencies
 `yarn audit --groups dependencies` before remediation: **7 high / 10 moderate**.
@@ -52,5 +48,5 @@ Added `.gitleaks.toml` allowlist for those fixture paths; re-scan reports **no l
 7. **Done** — Dependabot alerts/security updates enabled; `develop` protected with the backend/frontend Build checks required.
 8. **Done** — low-risk dev resolutions: `nanoid`, `fast-uri`, `js-yaml`, `browserslist`, `picomatch`, `flatted`, `source-map-js`, plus Babel/webpack/postcss/terser/rimraf upgrades and replacement of `postcss-color-function` with `@csstools/postcss-color-function`.
 9. **Done** — glob/minimatch/brace-expansion and ajv/yaml findings cleared with targeted resolutions and tool upgrades; JS audit is now clean.
-10. **Hard** — resolve ImageSharp: obtain a Six Labors key and move to 3.2.1+, or replace the image library; remove the audit suppressions.
+10. **Done** — replaced ImageSharp with SkiaSharp 4.159.0; NuGet audit reports no vulnerable packages, and the image-resizer tests pass.
 11. **Hard/functional** — decide the metadata/update service story; the default `api.bookinfo.club` and `readarr.servarr.com` endpoints are retired.
