@@ -17,7 +17,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Goodreads
 {
     [TestFixture]
     [IntegrationTest]
-    [Explicit("Requires a live metadata backend; bookinfo.club is retired (set MetadataSource to run)")]
+    [Explicit("Requires a live metadata backend; bookinfo.club is retired")]
     public class BookInfoProxySearchFixture : CoreTest<BookInfoProxy>
     {
         [SetUp]

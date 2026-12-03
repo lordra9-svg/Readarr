@@ -60,8 +60,8 @@
     <DebugSymbols>true</DebugSymbols>
   </PropertyGroup>
 
-  <!-- ImageSharp advisories are only patched in 4.x; 4.x requires a commercial license key at build time.
-       Same suppression set as current Sonarr/Radarr (tracked until a license-free patched release exists). -->
+  <!-- ImageSharp advisories are patched in 3.2.0+, but 3.2.0+ requires a commercial Six Labors license key at build time.
+       Stay on 3.1.12 with the same suppression set as current Sonarr/Radarr until a license-free patched release exists. -->
   <ItemGroup>
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-gwg2-r3hj-4w44" />
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-j3p4-wp97-rph4" />

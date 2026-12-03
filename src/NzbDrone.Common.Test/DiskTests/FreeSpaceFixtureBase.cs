@@ -1,5 +1,4 @@
-﻿using System;
-using System.IO;
+﻿using System.IO;
 using System.IO.Abstractions;
 using FluentAssertions;
 using NUnit.Framework;
@@ -20,7 +19,7 @@ namespace NzbDrone.Common.Test.DiskTests
         [Test]
         public void should_get_free_space_for_folder()
         {
-            var path = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            var path = Path.GetTempPath();
 
             Subject.GetAvailableSpace(path).Should().NotBe(0);
         }
@@ -28,7 +27,7 @@ namespace NzbDrone.Common.Test.DiskTests
         [Test]
         public void should_get_free_space_for_folder_that_doesnt_exist()
         {
-            var path = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            var path = Path.GetTempPath();
 
             Subject.GetAvailableSpace(Path.Combine(path, "invalidFolder")).Should().NotBe(0);
         }
@@ -36,14 +35,14 @@ namespace NzbDrone.Common.Test.DiskTests
         [Test]
         public void should_return_free_disk_space()
         {
-            var result = Subject.GetAvailableSpace(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
+            var result = Subject.GetAvailableSpace(Path.GetTempPath());
             result.Should().BeGreaterThan(0);
         }
 
         [Test]
         public void should_be_able_to_get_space_on_folder_that_doesnt_exist()
         {
-            var result = Subject.GetAvailableSpace(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "I_DO_NOT_EXIST"));
+            var result = Subject.GetAvailableSpace(Path.Combine(Path.GetTempPath(), "I_DO_NOT_EXIST"));
             result.Should().BeGreaterThan(0);
         }
     }
