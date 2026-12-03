@@ -264,9 +264,24 @@ namespace NzbDrone.Core.Configuration
 
         public string MetadataSource
         {
-            get { return GetValue("MetadataSource", ""); }
+            get
+            {
+                var value = GetValue("MetadataSource", "");
 
-            set { SetValue("MetadataSource", value); }
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    return value;
+                }
+
+                return Environment.GetEnvironmentVariable("METADATA_URL")
+                    ?? Environment.GetEnvironmentVariable("READARR_METADATA_URL")
+                    ?? string.Empty;
+            }
+
+            set
+            {
+                SetValue("MetadataSource", value);
+            }
         }
 
         public WriteAudioTagsType WriteAudioTags
