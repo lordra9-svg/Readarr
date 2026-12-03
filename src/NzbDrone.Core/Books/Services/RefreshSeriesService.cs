@@ -141,8 +141,16 @@ namespace NzbDrone.Core.Books
 
             foreach (var s in remoteData.Series.Value)
             {
-                s.LinkItems.Value.ForEach(x => x.Series = s);
-                links.AddRange(s.LinkItems.Value.Where(x => bookDict.ContainsKey(x.Book.Value.ForeignBookId)));
+                if (s == null)
+                {
+                    continue;
+                }
+
+                if (s.LinkItems?.Value != null)
+                {
+                    s.LinkItems.Value.ForEach(x => x.Series = s);
+                    links.AddRange(s.LinkItems.Value.Where(x => x.Book?.Value != null && bookDict.ContainsKey(x.Book.Value.ForeignBookId)));
+                }
             }
 
             var grouped = links.GroupBy(x => x.Series.Value);

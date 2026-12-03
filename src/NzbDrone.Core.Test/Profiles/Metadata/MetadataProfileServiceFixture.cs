@@ -1,11 +1,15 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using FizzWare.NBuilder;
+using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Books;
+using NzbDrone.Core.Datastore;
 using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.Lifecycle;
+using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Profiles.Metadata;
 using NzbDrone.Core.RootFolders;
 using NzbDrone.Core.Test.Framework;
@@ -223,6 +227,61 @@ namespace NzbDrone.Core.Test.Profiles.Metadata
             Subject.Delete(1);
 
             Mocker.GetMock<IMetadataProfileRepository>().Verify(c => c.Delete(1), Times.Once());
+        }
+
+        [Test]
+        public void FilterBooks_should_handle_series_with_null_linkitems()
+        {
+            var edition = Builder<Edition>.CreateNew()
+                .With(e => e.PageCount = 100)
+                .Build();
+
+            var book = Builder<Book>.CreateNew()
+                .With(b => b.ForeignBookId = "123")
+                .With(b => b.Title = "Test Book")
+                .With(b => b.Ratings = new Ratings { Value = 4.0m, Votes = 50 })
+                .With(b => b.ReleaseDate = DateTime.UtcNow.AddDays(-1))
+                .With(b => b.Editions = new LazyLoaded<List<Edition>>(new List<Edition> { edition }))
+                .With(b => b.AddOptions = new AddBookOptions())
+                .Build();
+
+            var seriesWithNullLinkItems = Builder<Series>.CreateNew()
+                .With(s => s.Title = "Series Without Links")
+                .With(s => s.LinkItems = null)
+                .Build();
+
+            var validSeries = Builder<Series>.CreateNew()
+                .With(s => s.Title = "Valid Series")
+                .Build();
+
+            var seriesBookLink = Builder<SeriesBookLink>.CreateNew()
+                .With(l => l.Book = new LazyLoaded<Book>(book))
+                .With(l => l.Series = new LazyLoaded<Series>(validSeries))
+                .With(l => l.Position = "1")
+                .With(l => l.IsPrimary = true)
+                .Build();
+
+            validSeries.LinkItems = new LazyLoaded<List<SeriesBookLink>>(new List<SeriesBookLink> { seriesBookLink });
+
+            var author = Builder<Author>.CreateNew()
+                .With(a => a.ForeignAuthorId = "204214")
+                .With(a => a.Series = new LazyLoaded<List<Series>>(new List<Series> { seriesWithNullLinkItems, validSeries }))
+                .With(a => a.Books = new LazyLoaded<List<Book>>(new List<Book> { book }))
+                .Build();
+
+            var profile = Builder<MetadataProfile>.CreateNew()
+                .With(p => p.Id = 1)
+                .With(p => p.MinPopularity = 100)
+                .With(p => p.Ignored = new List<string>())
+                .Build();
+
+            Mocker.GetMock<IMetadataProfileRepository>().Setup(s => s.Get(1)).Returns(profile);
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("204214")).Returns((Author)null);
+            Mocker.GetMock<IMediaFileService>().Setup(s => s.GetFilesByAuthor(0)).Returns(new List<BookFile>());
+
+            var result = Subject.FilterBooks(author, 1);
+
+            result.Should().Contain(book);
         }
     }
 }

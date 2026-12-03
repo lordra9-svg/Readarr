@@ -106,4 +106,12 @@ Third batch:
 - `edition_isbn_missing` / `edition_asin_missing` penalties so a missing remote identifier does not look like a perfect match.
 - Audiobooks now penalise ebook editions through `wrong_format`; format scoring is traced.
 
+Fourth batch:
+- Null-safe refresh when upstream metadata no longer has a book.
+- Null-safe `RemoteBook.Author` in completed-download events.
+- Skip null series/link items during series refresh and metadata-profile filtering.
+- Null-safe `GetAuthorId` in the BookInfo proxy.
+- Move a book's files to the newly monitored edition when a book is edited.
+- Strip `mobi-asin:`/`asin:`/`goodreads:` prefixes from EPUB identifiers.
+
 Remaining easy/medium ports: specific-book-over-series identification, paged book endpoint, Hardcover import lists. Larger matching/media changes stay queued.
