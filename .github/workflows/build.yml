@@ -64,7 +64,40 @@ jobs:
         run: yarn install --frozen-lockfile --network-timeout 120000
 
       - name: Audit production dependencies
-        run: yarn audit --groups dependencies --level moderate
+        run: |
+          audit_output=$(yarn audit --groups dependencies --json || true)
+          printf '%s' "$audit_output" | node -e '
+            let data = "";
+            process.stdin.on("data", (chunk) => data += chunk);
+            process.stdin.on("end", () => {
+              let lines;
+              try {
+                lines = data.trim().split("\n").filter(Boolean).map((line) => JSON.parse(line));
+              } catch (err) {
+                console.error("Unable to parse yarn audit output:", err.message);
+                process.exit(1);
+              }
+
+              if (!lines.some((line) => line.type === "auditSummary")) {
+                console.error("yarn audit did not complete");
+                process.exit(1);
+              }
+
+              const bad = lines.filter((line) =>
+                line.type === "auditAdvisory" &&
+                ["moderate", "high", "critical"].includes(line.data.advisory.severity)
+              );
+
+              if (bad.length) {
+                for (const line of bad) {
+                  console.error(line.data.advisory.severity.toUpperCase() + " " + line.data.advisory.module_name + ": " + line.data.advisory.title);
+                }
+                process.exit(1);
+              }
+
+              console.log("No moderate/high/critical production advisories");
+            });
+          '
 
       - name: Lint
         run: yarn lint
