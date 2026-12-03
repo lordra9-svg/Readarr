@@ -110,7 +110,7 @@ namespace NzbDrone.Core.Books.Calibre
             // Names that list alternatives, "dutch; flemish", then lists of languages, "english, spanish"
             if (raw.Contains(';'))
             {
-                code = FirstKnown(raw.Split(';'));
+                code = FirstKnownGroup(raw);
             }
 
             if (code == null && (raw.Contains(',') || raw.Contains(" and ")))
@@ -119,6 +119,28 @@ namespace NzbDrone.Core.Books.Calibre
             }
 
             return code;
+        }
+
+        // Resolve semicolon-delimited alternatives in order. Each group is first
+        // treated as a whole name, then as a comma/and-separated list.
+        private static string FirstKnownGroup(string raw)
+        {
+            foreach (var group in raw.Split(';'))
+            {
+                var code = CanonicalizeName(group.Trim());
+                if (code != null)
+                {
+                    return code;
+                }
+
+                code = FirstKnown(ListSeparatorRegex.Split(group));
+                if (code != null)
+                {
+                    return code;
+                }
+            }
+
+            return null;
         }
 
         private static string FirstKnown(IEnumerable<string> parts)

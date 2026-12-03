@@ -124,6 +124,8 @@ namespace NzbDrone.Core.Test.BookTests
         [TestCase("Mandarin", "zho")]
         [TestCase("Cantonese", "zho")]
         [TestCase("Gaelic", "gla")]
+        [TestCase("Irish Gaelic", "gle")]
+        [TestCase("Scottish Gaelic", "gla")]
         [TestCase("Flemish", "nld")]
         [TestCase("Castilian", "spa")]
         [TestCase("Valencian", "cat")]
@@ -135,6 +137,7 @@ namespace NzbDrone.Core.Test.BookTests
         }
 
         [TestCase("English, Spanish", "eng")]
+        [TestCase("English, Spanish; French", "eng")]
         [TestCase("Spanish, English", "spa")]
         [TestCase("English and French", "eng")]
         [TestCase("Xyzzy, French", "fra")]
