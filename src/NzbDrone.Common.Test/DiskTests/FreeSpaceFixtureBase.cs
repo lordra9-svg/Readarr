@@ -20,7 +20,7 @@ namespace NzbDrone.Common.Test.DiskTests
         [Test]
         public void should_get_free_space_for_folder()
         {
-            var path = @"C:\".AsOsAgnostic();
+            var path = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
             Subject.GetAvailableSpace(path).Should().NotBe(0);
         }
@@ -28,7 +28,7 @@ namespace NzbDrone.Common.Test.DiskTests
         [Test]
         public void should_get_free_space_for_folder_that_doesnt_exist()
         {
-            var path = @"C:\".AsOsAgnostic();
+            var path = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
             Subject.GetAvailableSpace(Path.Combine(path, "invalidFolder")).Should().NotBe(0);
         }
@@ -43,7 +43,7 @@ namespace NzbDrone.Common.Test.DiskTests
         [Test]
         public void should_be_able_to_get_space_on_folder_that_doesnt_exist()
         {
-            var result = Subject.GetAvailableSpace(@"C:\I_DO_NOT_EXIST".AsOsAgnostic());
+            var result = Subject.GetAvailableSpace(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "I_DO_NOT_EXIST"));
             result.Should().BeGreaterThan(0);
         }
     }

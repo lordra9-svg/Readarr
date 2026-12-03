@@ -1,0 +1,61 @@
+name: Build
+
+on:
+  push:
+    branches: [develop, maintenance/**]
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (build + unit tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 6.0.x
+          cache: true
+          cache-dependency-path: src/Directory.Packages.props
+
+      - name: Restore
+        run: dotnet restore src/Readarr.sln
+
+      - name: Build
+        run: dotnet build src/Readarr.sln -c Release --no-restore
+
+      - name: Unit tests
+        run: >
+          dotnet test src/Readarr.sln -c Release --no-build
+          --filter "Category!=IntegrationTest&Category!=AutomationTest&Category!=ManualTest"
+          --logger "trx;LogFileName=unit-tests.trx"
+          --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: TestResults
+
+  frontend:
+    name: Frontend (webpack)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+
+      - name: Install
+        run: yarn install --frozen-lockfile --network-timeout 120000
+
+      - name: Build
+        run: yarn build
