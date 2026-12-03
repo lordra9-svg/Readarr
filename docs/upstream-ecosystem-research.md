@@ -132,4 +132,7 @@ Eighth batch:
 - Import event publishing skips books without a monitored edition and isolates subscriber failures, so one bad book no longer stops the rest of a pack (bookshelf #192).
 - Series refresh resolves `SeriesBookLink.BookId` from the local database, avoiding the `BookId = 0` foreign-key failure when a linked book was filtered or omitted upstream (bookshelf #195).
 
+Ninth batch:
+- Kavita notifications send the bare folder path: no event header prefix and no doubled slashes (bookshelf #166).
+
 Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
