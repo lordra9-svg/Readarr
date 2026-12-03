@@ -165,4 +165,7 @@ Fourteenth batch:
 Fifteenth batch:
 - qBittorrent add operations treat HTTP 409 Conflict as success, since that means the torrent already exists in the client (Faustvii #36 / bookshelf #184).
 
+Sixteenth batch:
+- Search-criteria parsing now records the release title, so custom-format Release Title conditions score correctly for names that are not "Author - Title" (bookshelf #201).
+
 Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
