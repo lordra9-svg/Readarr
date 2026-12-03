@@ -75,8 +75,8 @@ namespace NzbDrone.Core.Test.MusicTests.AuthorServiceTests
                                         .Build();
 
             Mocker.GetMock<IAuthorRepository>()
-                .Setup(s => s.Get(It.IsAny<int>()))
-                .Returns(author);
+                .Setup(s => s.Get(It.IsAny<IEnumerable<int>>()))
+                .Returns(new List<Author> { author });
 
             Subject.UpdateAuthors(new List<Author> { author }, false);
 

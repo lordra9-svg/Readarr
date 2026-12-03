@@ -242,9 +242,8 @@ namespace NzbDrone.Core.Books
             _cache.Clear();
             _logger.Debug("Updating {0} author", author.Count);
 
-            var storedAuthors = author
-                .Select(s => _authorRepository.Get(s.Id))
-                .Where(s => s != null)
+            var storedAuthors = _authorRepository
+                .Get(author.Select(s => s.Id))
                 .ToDictionary(s => s.Id);
 
             foreach (var s in author)

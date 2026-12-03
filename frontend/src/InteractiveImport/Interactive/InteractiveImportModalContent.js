@@ -501,6 +501,13 @@ class InteractiveImportModalContent extends Component {
                 <span className={styles.errorMessage}>{interactiveImportErrorMessage}</span>
             }
 
+            {
+              inconsistentBookReleases &&
+                <span className={styles.errorMessage}>
+                  {translate('ManualImportMixedEditions')}
+                </span>
+            }
+
             <Button
               kind={kinds.SUCCESS}
               isDisabled={isSaving || !selectedIds.length || !!invalidRowsSelected.length || inconsistentBookReleases}
