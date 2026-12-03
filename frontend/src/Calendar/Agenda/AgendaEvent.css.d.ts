@@ -11,6 +11,7 @@ interface CssExports {
   'event': string;
   'eventWrapper': string;
   'missing': string;
+  'overlay': string;
   'partial': string;
   'seasonEpisodeNumber': string;
   'time': string;
