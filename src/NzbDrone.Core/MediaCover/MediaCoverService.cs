@@ -145,6 +145,12 @@ namespace NzbDrone.Core.MediaCover
                     continue;
                 }
 
+                if (cover.Url.IsNullOrWhiteSpace() || !cover.Url.IsValidUrl())
+                {
+                    _logger.Debug("Skipping {0} cover for {1}: no valid URL", cover.CoverType, author);
+                    continue;
+                }
+
                 var fileName = GetCoverPath(author.Id, MediaCoverEntity.Author, cover.CoverType, cover.Extension);
                 var alreadyExists = false;
 
@@ -192,10 +198,24 @@ namespace NzbDrone.Core.MediaCover
 
         public void EnsureBookCovers(Book book)
         {
-            foreach (var cover in book.Editions.Value.Single(x => x.Monitored).Images.Where(e => e.CoverType == MediaCoverTypes.Cover))
+            var monitoredEdition = book.Editions.Value.FirstOrDefault(x => x.Monitored);
+
+            if (monitoredEdition == null)
+            {
+                _logger.Debug("Skipping book covers for {0}: no monitored edition", book);
+                return;
+            }
+
+            foreach (var cover in monitoredEdition.Images.Where(e => e.CoverType == MediaCoverTypes.Cover))
             {
                 if (cover.CoverType == MediaCoverTypes.Unknown)
                 {
+                    continue;
+                }
+
+                if (cover.Url.IsNullOrWhiteSpace() || !cover.Url.IsValidUrl())
+                {
+                    _logger.Debug("Skipping {0} cover for {1}: no valid URL", cover.CoverType, book);
                     continue;
                 }
 
