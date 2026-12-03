@@ -141,6 +141,10 @@
     "webpack-livereload-plugin": "3.0.2",
     "worker-loader": "3.0.8"
   },
+  "resolutions": {
+    "cross-spawn": "7.1.2",
+    "websocket-driver": "0.8.3"
+  },
   "volta": {
     "node": "20.11.1",
     "yarn": "1.22.19"
