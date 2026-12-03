@@ -35,6 +35,13 @@ namespace NzbDrone.Core.MediaFiles
 
     public class EBookTagService : IEBookTagService
     {
+        private static readonly HashSet<string> AsinSchemes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "MOBI-ASIN",
+            "ASIN",
+            "amazon"
+        };
+
         private readonly IAuthorService _authorService;
         private readonly IMediaFileService _mediaFileService;
         private readonly IRootFolderService _rootFolderService;
@@ -285,8 +292,9 @@ namespace NzbDrone.Core.MediaFiles
                     _logger.Trace(meta.ToJson());
 
                     result.Isbn = GetIsbn(meta?.Identifiers);
-                    result.Asin = meta?.Identifiers?.FirstOrDefault(x => x.Scheme?.ToLower().Contains("asin") ?? false)?.Identifier;
-                    result.GoodreadsId = meta?.Identifiers?.FirstOrDefault(x => "goodreads".Equals(x.Scheme, StringComparison.OrdinalIgnoreCase))?.Identifier;
+                    result.Asin = GetAsin(meta?.Identifiers);
+                    result.GoodreadsId = StripIdentifierPrefix(meta?.Identifiers?
+                        .FirstOrDefault(x => "goodreads".Equals(x.Scheme, StringComparison.OrdinalIgnoreCase))?.Identifier);
                     result.Language = meta?.Languages?.FirstOrDefault();
                     result.Publisher = meta?.Publishers?.FirstOrDefault();
                     result.Disambiguation = meta?.Description;
@@ -382,6 +390,32 @@ namespace NzbDrone.Core.MediaFiles
             return result;
         }
 
+        public string GetAsin(IEnumerable<EpubMetadataIdentifier> ids)
+        {
+            if (ids == null)
+            {
+                return null;
+            }
+
+            var candidates = ids.Where(x => x?.Identifier.IsNotNullOrWhiteSpace() ?? false).ToList();
+
+            var asin = candidates
+                .Where(x => AsinSchemes.Contains(x.Scheme ?? string.Empty) ||
+                            (x.Scheme?.IndexOf("asin", StringComparison.OrdinalIgnoreCase) ?? -1) >= 0)
+                .Select(x => StripIdentifierPrefix(x.Identifier.Trim()))
+                .FirstOrDefault(x => x.IsNotNullOrWhiteSpace());
+
+            if (asin.IsNotNullOrWhiteSpace())
+            {
+                return asin;
+            }
+
+            // Fall back to a bare 10-character alphanumeric identifier.
+            return candidates
+                .Select(x => StripIdentifierPrefix(x.Identifier.Trim()))
+                .FirstOrDefault(x => x.Length == 10 && x.All(char.IsLetterOrDigit));
+        }
+
         public string GetIsbn(IEnumerable<EpubMetadataIdentifier> ids)
         {
             var candidates = ids.Select(x => StripIsbn(x?.Identifier))
@@ -401,6 +435,28 @@ namespace NzbDrone.Core.MediaFiles
             }
 
             return new string(input.Where(c => char.IsDigit(c) || c == 'X' || c == 'x').ToArray());
+        }
+
+        private static string StripIdentifierPrefix(string identifier)
+        {
+            // Some EPUB writers embed the scheme in the identifier value, e.g.
+            // "mobi-asin:B000000000" or "goodreads:12345".
+            if (identifier.IsNullOrWhiteSpace())
+            {
+                return identifier;
+            }
+
+            identifier = identifier.Trim();
+
+            foreach (var prefix in new[] { "mobi-asin:", "goodreads:", "asin:", "amazon:" })
+            {
+                if (identifier.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    return identifier.Substring(prefix.Length).Trim();
+                }
+            }
+
+            return identifier;
         }
 
         private string StripIsbn(string input)
