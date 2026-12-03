@@ -286,6 +286,7 @@ namespace NzbDrone.Core.MediaFiles
 
                     result.Isbn = GetIsbn(meta?.Identifiers);
                     result.Asin = meta?.Identifiers?.FirstOrDefault(x => x.Scheme?.ToLower().Contains("asin") ?? false)?.Identifier;
+                    result.GoodreadsId = meta?.Identifiers?.FirstOrDefault(x => "goodreads".Equals(x.Scheme, StringComparison.OrdinalIgnoreCase))?.Identifier;
                     result.Language = meta?.Languages?.FirstOrDefault();
                     result.Publisher = meta?.Publishers?.FirstOrDefault();
                     result.Disambiguation = meta?.Description;

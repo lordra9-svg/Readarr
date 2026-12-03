@@ -50,6 +50,30 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.QBittorrentTests
                   .Returns(Mocker.GetMock<IQBittorrentProxy>().Object);
         }
 
+        [Test]
+        public void should_accept_api_key_without_username_or_password()
+        {
+            var settings = new QBittorrentSettings { ApiKey = "api-key" };
+
+            settings.Validate().IsValid.Should().BeTrue();
+        }
+
+        [Test]
+        public void should_reject_username_with_api_key()
+        {
+            var settings = new QBittorrentSettings { ApiKey = "api-key", Username = "admin" };
+
+            settings.Validate().IsValid.Should().BeFalse();
+        }
+
+        [Test]
+        public void should_reject_password_with_api_key()
+        {
+            var settings = new QBittorrentSettings { ApiKey = "api-key", Password = "pass" };
+
+            settings.Validate().IsValid.Should().BeFalse();
+        }
+
         protected void GivenRedirectToMagnet()
         {
             var httpHeader = new HttpHeader();

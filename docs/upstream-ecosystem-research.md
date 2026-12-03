@@ -1,0 +1,96 @@
+# Upstream ecosystem research — 2026-12-03
+
+Scope: the six repositories in the request plus the RapidSeedbox alternatives roundup.
+Goal: identify features and fixes worth porting to this Readarr fork.
+
+## 1. Project list
+
+| Project | Type | Language | Status | Notes |
+|---|---|---|---|---|
+| blampe/rreading-glasses | Metadata service | Go | Active (1.6k stars) | Drop-in replacement for Readarr's retired metadata API. Goodreads and Hardcover backends, shared instances and self-hosting. |
+| pennydreadful/bookshelf | Readarr fork | C# | Active (828 stars, 35 commits ahead of upstream) | Revival focused on Goodreads/Hardcover metadata, matching and quality-of-life. |
+| Faustvii/Readarr | Readarr fork | C# | Active (169 stars, 69 commits ahead) | Personal fork: rreading-glasses default, book paging/infinite scroll, matching, ASIN/EPUB parsing, PostgreSQL/qBittorrent fixes. |
+| Chaptarr/chaptarr | Independent Readarr-derived app | C# | Active beta (852 stars) | Dual ebook + audiobook libraries, narrator/multi-edition, series, MP3→M4B, own metadata pipeline. Docker only. |
+| advplyr/audiobookshelf | Audiobook server | JavaScript | Very active (15k stars) | Not an arr; playback/library server. Multi-user progress, chapters, m4b merge, ebooks, mobile/PWA, RSS. |
+| Pedro-Revez-Silva/shelfarr | Request manager | Ruby | Active (418 stars) | "Jellyseerr for books"; searches indexers/direct sources, requests, 2FA/OIDC, notifications, ABS handoff. |
+| RapidSeedbox roundup | Article | — | 2026-10-12 | Lists Chaptarr, Bindery, Bookshelf, LazyLibrarian, Shelfmark, Livrarr, Calibre-Web-Automated and Audiobookshelf. |
+
+## 2. Features added by the forks/alternatives
+
+### rreading-glasses
+- Metadata API compatible with Readarr's old endpoints; existing DBs keep working.
+- Goodreads and Hardcover backends; hosted instances and self-hosted Docker + PostgreSQL.
+- Fast author loading, full Goodreads coverage, no months-long backlog.
+- Config through Settings → Development → Metadata Provider Source (or `METADATA_URL` in Bookshelf).
+
+### pennydreadful/bookshelf
+- Hardcover and Goodreads image variants; self-hosted metadata via UI or `METADATA_URL`.
+- Native MyAnonaMouse support without Prowlarr.
+- Hardcover import lists (any username/reading status).
+- Improved matching, search-result ordering, large-series pagination.
+- Removed Servarr analytics; disabled author/edition/search caching.
+- qBittorrent 5.2 authentication and API-key authentication.
+- PostgreSQL/server-version fixes, connection-string log cleansing, null-safety fixes.
+
+### Faustvii/Readarr
+- Default search/metadata points at rreading-glasses.
+- Infinite scroll and paged book endpoint; book-file count fixes.
+- Author fuzzy matching, ASIN/MOBI-ASIN/EPUB Goodreads-ID parsing, series-aware title matching.
+- Better identification: specific books over generic series entries; ebook/audio format penalties.
+- OpenTelemetry, GitHub-release update provider, qBittorrent 5.2/API-key fixes, PostgreSQL fixes.
+
+### Chaptarr
+- One instance for ebook and audiobook libraries; separate root folders or co-located.
+- Narrator-aware metadata, publisher awareness, multi-edition support, audiobook tokens.
+- Series management and a planned cross-author Series page.
+- MP3 → chaptered M4B conversion via m4b-tool.
+- Modular multi-provider metadata pipeline with consensus/refinement.
+- Audiobookshelf sidecars; Readarr API compatibility.
+
+### Audiobookshelf
+- Multi-user permissions, per-user progress sync, mobile apps/PWA.
+- Chapter editor/lookup, m4b merge, metadata/cover embedding.
+- Ebook support (EPUB/PDF/CBR/CBZ), send-to-device, RSS feeds, backups.
+
+### Shelfarr
+- Hardcover/Google Books/Open Library discovery; reading lists/author follow.
+- Prowlarr/Jackett/Newznab + qBittorrent/Decypharr/Deluge/Transmission/SABnzbd/NZBGet.
+- Direct downloads (Anna's Archive, Z-Library, LibriVox), format/bitrate/language scoring.
+- Templates, Audiobookshelf/BookOrbit/Grimmory delivery, library sync.
+- Multi-user roles, TOTP 2FA, OIDC/SSO, Discord/Telegram/webhooks, scoped API tokens.
+
+## 3. Issues / PR themes
+
+- **bookshelf**: qBittorrent auth regressions, Hardcover 429s, import data loss on wrong match, FK failures when series link a filtered book, null monitored editions, Postgres version parsing, Calibre 9 format names, `.jpeg` cover proxy, quality size enforcement.
+- **Faustvii/Readarr**: qBittorrent 5.2/API key, Postgres `Books` 500s and monitored-edition boolean, rreading endpoint/search errors, release-group renaming, release parsing.
+- **Chaptarr**: narrator/ABS sidecars, import matching (bundles/blurbs/series), PendingAuthor retry loops, PostgreSQL FTS/migration performance, manual-import edition handling, Windows/Docker restart, API compatibility.
+- **rreading-glasses**: denormalization races losing author works, Goodreads token refresh, Hardcover rate limits/batch size, fractional ratings, nullable authors/works.
+- **Shelfarr**: Z-Library mirror/auth changes, language-code false positives, archive extraction, per-source priority, duplicate detection across providers, multi-platform library sync.
+- **Audiobookshelf**: chapter/metadata correctness, m4b merge, ebook/reader, multi-user permissions, mobile sync.
+
+## 4. Candidate features for this fork
+
+### Easy / low risk
+1. qBittorrent 5.2 empty-body login success + API-key authentication (bookshelf/Faustvii). **Chosen.**
+2. Null-safe `AudioTag.Diff` for `OriginalReleaseDate` (bookshelf #161). **Chosen.**
+3. Extract Goodreads IDs from EPUB metadata (Faustvii). **Chosen.**
+4. Expose metadata source via `METADATA_URL` env and Settings UI (bookshelf).
+5. Cleanse Postgres connection strings from logs (bookshelf).
+
+### Medium
+6. Author fuzzy-match improvements and series-aware title matching (Faustvii).
+7. Specific-book-over-series identification and format penalties (Faustvii).
+8. Infinite scroll/paged book endpoint (Faustvii).
+9. Hardcover import lists (bookshelf).
+10. PostgreSQL/server-version and refresh FK fixes (bookshelf/Faustvii).
+
+### Hard
+11. Dual ebook + audiobook media libraries (Chaptarr).
+12. Narrator-aware metadata and multi-edition support (Chaptarr).
+13. Cross-author series management/monitoring (Chaptarr/bookshelf).
+14. MP3 → M4B conversion (Chaptarr).
+15. Metadata-provider abstraction/consensus pipeline (Chaptarr/rreading-glasses).
+
+## 5. This batch
+
+Implementing the three easy, self-contained ports: qBittorrent auth, AudioTag null safety, EPUB Goodreads ID. Larger matching/media changes stay queued until the easy batch is verified.

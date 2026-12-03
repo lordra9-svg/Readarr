@@ -341,9 +341,18 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
         {
             var requestBuilder = new HttpRequestBuilder(settings.UseSsl, settings.Host, settings.Port, settings.UrlBase)
             {
-                LogResponseContent = true,
-                NetworkCredential = new BasicNetworkCredential(settings.Username, settings.Password)
+                LogResponseContent = true
             };
+
+            if (settings.ApiKey.IsNotNullOrWhiteSpace())
+            {
+                requestBuilder.Headers["Authorization"] = $"Bearer {settings.ApiKey}";
+            }
+            else
+            {
+                requestBuilder.NetworkCredential = new BasicNetworkCredential(settings.Username, settings.Password);
+            }
+
             return requestBuilder;
         }
 
@@ -357,18 +366,42 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
 
         private string ProcessRequest(HttpRequestBuilder requestBuilder, QBittorrentSettings settings)
         {
+            if (settings.ApiKey.IsNotNullOrWhiteSpace())
+            {
+                var apiRequest = requestBuilder.Build();
+                apiRequest.LogResponseContent = true;
+
+                try
+                {
+                    return _httpClient.Execute(apiRequest).Content;
+                }
+                catch (HttpException ex) when (ex.Response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                {
+                    _logger.Debug(ex, "qBittorrent API-key authentication failed.");
+                    throw new DownloadClientAuthenticationException("Failed to authenticate with qBittorrent.", ex);
+                }
+                catch (HttpException ex)
+                {
+                    throw new DownloadClientException("Failed to connect to qBittorrent, check your settings.", ex);
+                }
+                catch (WebException ex)
+                {
+                    throw new DownloadClientException("Failed to connect to qBittorrent, please check your settings.", ex);
+                }
+            }
+
             AuthenticateClient(requestBuilder, settings);
 
             var request = requestBuilder.Build();
             request.LogResponseContent = true;
-            request.SuppressHttpErrorStatusCodes = new[] { HttpStatusCode.Forbidden };
+            request.SuppressHttpErrorStatusCodes = new[] { HttpStatusCode.Forbidden, HttpStatusCode.Unauthorized };
 
             HttpResponse response;
             try
             {
                 response = _httpClient.Execute(request);
 
-                if (response.StatusCode == HttpStatusCode.Forbidden)
+                if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized)
                 {
                     _logger.Debug("Authentication required, logging in.");
 
@@ -378,6 +411,10 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
 
                     response = _httpClient.Execute(request);
                 }
+            }
+            catch (HttpException ex) when (ex.Response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            {
+                throw new DownloadClientAuthenticationException("Failed to authenticate with qBittorrent.", ex);
             }
             catch (HttpException ex)
             {
@@ -393,6 +430,11 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
 
         private void AuthenticateClient(HttpRequestBuilder requestBuilder, QBittorrentSettings settings, bool reauthenticate = false)
         {
+            if (settings.ApiKey.IsNotNullOrWhiteSpace())
+            {
+                return;
+            }
+
             if (settings.Username.IsNullOrWhiteSpace() || settings.Password.IsNullOrWhiteSpace())
             {
                 if (reauthenticate)
@@ -437,8 +479,8 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
                     throw new DownloadClientUnavailableException("Failed to connect to qBittorrent, please check your settings.", ex);
                 }
 
-                // returns "Fails." on bad login
-                if (response.Content != "Ok.")
+                // returns "Fails." on bad login. qBittorrent 5.2.0+ returns 204 with an empty body on success.
+                if (response.Content.IsNotNullOrWhiteSpace() && response.Content != "Ok.")
                 {
                     _logger.Debug("qbitTorrent authentication failed.");
                     throw new DownloadClientAuthenticationException("Failed to authenticate with qBittorrent.");
