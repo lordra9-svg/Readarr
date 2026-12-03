@@ -324,18 +324,33 @@ namespace NzbDrone.Core.MediaFiles.BookImport
             foreach (var bookImport in bookImports)
             {
                 var book = bookImport.First().ImportDecision.Item.Book;
-                var edition = book.Editions.Value.Single(x => x.Monitored);
+                var edition = book?.Editions?.Value?.FirstOrDefault(x => x.Monitored);
+
+                if (book == null || edition == null)
+                {
+                    _logger.Warn("No monitored edition for {0}, skipping import event", book);
+                    continue;
+                }
+
                 var author = bookImport.First().ImportDecision.Item.Author;
 
-                if (bookImport.Where(e => e.Errors.Count == 0).ToList().Count > 0 && author != null && book != null)
+                if (bookImport.Any(e => e.Errors.Count == 0) && author != null)
                 {
-                    _eventAggregator.PublishEvent(new BookImportedEvent(
-                        author,
-                        book,
-                        allImportedTrackFiles.Where(s => s.EditionId == edition.Id).ToList(),
-                        allOldTrackFiles.Where(s => s.EditionId == edition.Id).ToList(),
-                        replaceExisting,
-                        downloadClientItem));
+                    try
+                    {
+                        _eventAggregator.PublishEvent(new BookImportedEvent(
+                            author,
+                            book,
+                            allImportedTrackFiles.Where(s => s.EditionId == edition.Id).ToList(),
+                            allOldTrackFiles.Where(s => s.EditionId == edition.Id).ToList(),
+                            replaceExisting,
+                            downloadClientItem));
+                    }
+                    catch (Exception e)
+                    {
+                        // One failing subscriber must not stop the remaining books in the import.
+                        _logger.Error(e, "Failed to publish import event for {0}", book);
+                    }
                 }
             }
 

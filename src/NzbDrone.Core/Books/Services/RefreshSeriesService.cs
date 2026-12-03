@@ -104,7 +104,11 @@ namespace NzbDrone.Core.Books
         {
             child.Series = entity;
             child.SeriesId = entity.Id;
-            child.BookId = child.Book.Value.Id;
+
+            // Prefer the database id resolved during RefreshSeriesInfo. The remote
+            // book object only carries an id if it was refreshed in this same pass,
+            // and a missing id would violate the SeriesBookLink -> Books foreign key.
+            child.BookId = child.BookId > 0 ? child.BookId : child.Book?.Value?.Id ?? 0;
         }
 
         protected override void PrepareExistingChild(SeriesBookLink local, SeriesBookLink remote, Series entity)
@@ -148,8 +152,20 @@ namespace NzbDrone.Core.Books
 
                 if (s.LinkItems?.Value != null)
                 {
-                    s.LinkItems.Value.ForEach(x => x.Series = s);
-                    links.AddRange(s.LinkItems.Value.Where(x => x.Book?.Value != null && bookDict.ContainsKey(x.Book.Value.ForeignBookId)));
+                    foreach (var link in s.LinkItems.Value)
+                    {
+                        if (link.Book?.Value == null ||
+                            !bookDict.TryGetValue(link.Book.Value.ForeignBookId, out var localBook))
+                        {
+                            continue;
+                        }
+
+                        // Resolve against the local book so the link always carries a
+                        // valid BookId, even when the remote work was filtered out.
+                        link.Series = s;
+                        link.BookId = localBook.Id;
+                        links.Add(link);
+                    }
                 }
             }
 

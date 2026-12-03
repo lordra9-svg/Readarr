@@ -96,6 +96,48 @@ namespace NzbDrone.Core.Test.MediaFiles
         }
 
         [Test]
+        public void should_not_throw_or_publish_when_no_edition_is_monitored()
+        {
+            var author = Builder<Author>.CreateNew()
+                .With(e => e.QualityProfile = new QualityProfile { Items = Qualities.QualityFixture.GetDefaultQualities() })
+                .With(s => s.Path = @"C:TestMusicAlien Ant Farm".AsOsAgnostic())
+                .Build();
+
+            var book = Builder<Book>.CreateNew()
+                .With(e => e.Author = author)
+                .Build();
+
+            var edition = Builder<Edition>.CreateNew()
+                .With(e => e.Book = book)
+                .With(e => e.Monitored = false)
+                .Build();
+
+            book.Editions = new List<Edition> { edition };
+
+            Mocker.GetMock<IEditionService>()
+                .Setup(s => s.SetMonitored(edition))
+                .Returns(new List<Edition> { edition });
+
+            var decision = new ImportDecision<LocalBook>(
+                new LocalBook
+                {
+                    Author = author,
+                    Book = book,
+                    Edition = edition,
+                    Part = 1,
+                    Path = Path.Combine(author.Path, "Alien Ant Farm - 01 - Pilot.mp3"),
+                    Quality = new QualityModel(Quality.MP3),
+                    FileTrackInfo = new ParsedTrackInfo()
+                });
+
+            Subject.Invoking(s => s.Import(new List<ImportDecision<LocalBook>> { decision }, false))
+                .Should().NotThrow();
+
+            Mocker.GetMock<IEventAggregator>()
+                .Verify(v => v.PublishEvent(It.IsAny<BookImportedEvent>()), Times.Never());
+        }
+
+        [Test]
         public void should_not_import_any_if_there_are_no_approved_decisions()
         {
             Subject.Import(_rejectedDecisions, false).Where(i => i.Result == ImportResultType.Imported).Should().BeEmpty();
