@@ -150,4 +150,7 @@ Eleventh batch:
 - Upgrade deletion is restricted to files in the computed destination folder; a file outside it is detached, not deleted, preventing unrelated-book data loss (bookshelf #173/#185).
 - Manual import tolerates downloads with no import item/output path.
 
-Remaining easy/medium ports: paged book endpoint, Hardcover import lists, configurable match threshold, update-provider review. Larger matching/media changes stay queued.
+Twelfth batch:
+- Minimum import match percentage is configurable under Settings → Media Management → advanced (50–99%, default 80% to preserve current behavior) instead of a hard-coded constant (bookshelf #132).
+
+Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
