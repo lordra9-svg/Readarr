@@ -37,7 +37,7 @@ Added `.gitleaks.toml` allowlist for those fixture paths; re-scan reports **no l
 - Secret scanning: **enabled**
 - Secret scanning push protection: **enabled**
 - Dependabot alerts / security updates: **enabled**
-- `develop` branch protection: **none**
+- `develop` branch protection: **enabled** — requires the backend/frontend Build checks, no force pushes, no branch deletion, conversation resolution
 - Actions permissions: allow all; **SHA pinning now required**
 - All workflow actions are pinned to commit SHAs
 
@@ -49,7 +49,7 @@ Added `.gitleaks.toml` allowlist for those fixture paths; re-scan reports **no l
 4. **Done** — least-privilege permissions for the lock workflow.
 5. **Done** — CI now runs the production dependency audit, has bounded timeouts, and cancels superseded runs.
 6. **Done** — pin every GitHub Action to a commit SHA; `sha_pinning_required` is now enabled on the repository.
-7. **Partial** — Dependabot alerts/security updates are now enabled. Add branch protection for `develop` with the Build check required.
+7. **Done** — Dependabot alerts/security updates enabled; `develop` protected with the backend/frontend Build checks required.
 8. **Done** — low-risk dev resolutions: `nanoid`, `fast-uri`, `js-yaml`, `browserslist`, `picomatch`, `flatted`, `source-map-js`, plus Babel/webpack/postcss/terser/rimraf upgrades and replacement of `postcss-color-function` with `@csstools/postcss-color-function`.
 9. **Hard** — upgrade the glob toolchain (`minimatch` / `brace-expansion`) and remaining `ajv`/`yaml` consumers; these span multiple major versions and need config migration.
 10. **Hard** — resolve ImageSharp: obtain a Six Labors key and move to 3.2.1+, or replace the image library; remove the audit suppressions.
