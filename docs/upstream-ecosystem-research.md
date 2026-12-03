@@ -158,4 +158,8 @@ Thirteenth batch:
 - Manual import treats a null file list as empty.
 - Book poster metadata uses the themed card background instead of a hard-coded colour.
 
-Remaining easy/medium ports: paged book endpoint, Hardcover import lists, language-alias mapping, update-provider review. Larger matching/media changes stay queued.
+Fourteenth batch:
+- Language canonicalisation now handles ISO 639-2 alternative names (`Dutch; Flemish`), retired two-letter codes (`iw`, `in`), regional/informal names (`American English`, `Farsi`), parenthesised variants, trailing dots, and comma/semicolon language lists (bookshelf #203).
+- Metadata profile language filtering rejects unmappable non-empty languages instead of treating them as "no language".
+
+Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
