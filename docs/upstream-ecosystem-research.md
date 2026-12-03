@@ -168,4 +168,7 @@ Fifteenth batch:
 Sixteenth batch:
 - Search-criteria parsing now records the release title, so custom-format Release Title conditions score correctly for names that are not "Author - Title" (bookshelf #201).
 
+Seventeenth batch:
+- Calibre 9.16 compatibility: send the format extension without a leading dot (avoids `_EPUB`), and poll `conversion/status` with POST (avoids HTTP 405) (bookshelf #198).
+
 Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
