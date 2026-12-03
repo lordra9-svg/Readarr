@@ -51,5 +51,15 @@ namespace NzbDrone.Core.Test.MusicTests.AuthorServiceTests
 
             author.Should().BeNull();
         }
+
+        [TestCase("")]
+        [TestCase("   ")]
+        [TestCase(null)]
+        public void should_not_search_for_a_blank_author_name(string name)
+        {
+            var author = Subject.FindByNameInexact(name);
+
+            author.Should().BeNull();
+        }
     }
 }

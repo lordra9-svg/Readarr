@@ -44,29 +44,32 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
 
             var title = localTracks.MostCommon(x => x.FileTrackInfo.BookTitle) ?? "";
             var titleOptions = new List<string> { edition.Title };
-            if (titleOptions[0].Contains("#"))
+            if (titleOptions[0].Contains('#', StringComparison.OrdinalIgnoreCase))
             {
                 titleOptions.Add(StripSeriesRegex.Replace(titleOptions[0]));
             }
 
-            var (maintitle, _) = edition.Title.SplitBookTitle(edition.Book.Value.AuthorMetadata.Value.Name);
-            if (!titleOptions.Contains(maintitle))
-            {
-                titleOptions.Add(maintitle);
-            }
-
+            var seriesNames = new List<string>();
             if (edition.Book.Value.SeriesLinks?.Value?.Any() ?? false)
             {
                 foreach (var l in edition.Book.Value.SeriesLinks.Value)
                 {
                     if (l.Series?.Value?.Title?.IsNotNullOrWhiteSpace() ?? false)
                     {
+                        seriesNames.Add(l.Series.Value.Title);
                         titleOptions.Add($"{l.Series.Value.Title} {l.Position} {edition.Title}");
                         titleOptions.Add($"{l.Series.Value.Title} Book {l.Position} {edition.Title}");
                         titleOptions.Add($"{edition.Title} {l.Series.Value.Title} {l.Position}");
                         titleOptions.Add($"{edition.Title} {l.Series.Value.Title} Book {l.Position}");
                     }
                 }
+            }
+
+            // Use a series-aware split so "Series Name: Book Title" matches the book title.
+            var (maintitle, _) = SeriesAwareSplitBookTitle(edition.Title, edition.Book.Value.AuthorMetadata.Value.Name, seriesNames);
+            if (!titleOptions.Contains(maintitle))
+            {
+                titleOptions.Add(maintitle);
             }
 
             var fileTitles = new[] { title, CleanTitleCruft.Replace(title) }.Distinct().ToList();
@@ -83,6 +86,11 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
             else if (isbn.IsNullOrWhiteSpace() != edition.Isbn13.IsNullOrWhiteSpace())
             {
                 dist.AddBool("isbn_missing", true);
+                if (edition.Isbn13.IsNullOrWhiteSpace())
+                {
+                    dist.AddBool("edition_isbn_missing", true);
+                }
+
                 Logger.Trace("isbn: '{0}' vs '{1}'; {2}", isbn, edition.Isbn13, dist.NormalizedDistance());
             }
 
@@ -95,6 +103,11 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
             else if (asin.IsNullOrWhiteSpace() != edition.Asin.IsNullOrWhiteSpace())
             {
                 dist.AddBool("asin_missing", true);
+                if (edition.Asin.IsNullOrWhiteSpace())
+                {
+                    dist.AddBool("edition_asin_missing", true);
+                }
+
                 Logger.Trace("asin: '{0}' vs '{1}'; {2}", asin, edition.Asin, dist.NormalizedDistance());
             }
 
@@ -153,6 +166,11 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
                 {
                     // audio books should prefer audio formats
                     dist.AddBool("audio_format", !AudiobookFormats.Contains(edition.Format));
+                    Logger.Trace($"audio_format: {edition.Format} - {!AudiobookFormats.Contains(edition.Format)}; {dist.NormalizedDistance()}");
+
+                    // audio books should not match ebook entries
+                    dist.AddBool("wrong_format", EbookFormats.Contains(edition.Format));
+                    Logger.Trace($"wrong_format: {edition.Format} - {EbookFormats.Contains(edition.Format)}; {dist.NormalizedDistance()}");
                 }
             }
 
@@ -227,6 +245,45 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
             }
 
             return new List<string>();
+        }
+
+        /// <summary>
+        /// Series-aware version of SplitBookTitle that can strip a known series name
+        /// from the start of a title before falling back to the standard split.
+        /// </summary>
+        private static (string, string) SeriesAwareSplitBookTitle(string book, string author, List<string> seriesNames)
+        {
+            var (standardMain, standardSub) = book.SplitBookTitle(author);
+
+            if (!seriesNames.Any())
+            {
+                return (standardMain, standardSub);
+            }
+
+            foreach (var seriesName in seriesNames)
+            {
+                // Check for "Series Name: Book Title" pattern.
+                if (book.StartsWith($"{seriesName}:", StringComparison.OrdinalIgnoreCase))
+                {
+                    var bookTitle = book.Substring(seriesName.Length + 1).Trim();
+                    if (bookTitle.Length > 0)
+                    {
+                        return (bookTitle, seriesName);
+                    }
+                }
+
+                // Check for "Series Name Book Title" pattern (no colon).
+                if (book.StartsWith($"{seriesName} ", StringComparison.OrdinalIgnoreCase))
+                {
+                    var bookTitle = book.Substring(seriesName.Length).Trim();
+                    if (bookTitle.Length > 0)
+                    {
+                        return (bookTitle, seriesName);
+                    }
+                }
+            }
+
+            return (standardMain, standardSub);
         }
     }
 }

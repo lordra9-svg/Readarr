@@ -99,4 +99,11 @@ Second batch:
 - `METADATA_URL` / `READARR_METADATA_URL` environment fallback for the metadata source.
 - Cleanse PostgreSQL connection strings from migration log output.
 
-Remaining easy/medium ports: fuzzy/series-aware matching, specific-book-over-series identification, paged book endpoint, Hardcover import lists. Larger matching/media changes stay queued.
+Third batch:
+- Case-insensitive exact and affix-aware `FuzzyMatch`, so prefix/suffix variants clear the 0.8 inexact threshold.
+- Author matching also scores cleaned names and uses an inclusive 0.8 threshold; blank names short-circuit.
+- Series-aware book-title splitting (`Series Name: Book Title` / `Series Name Book Title`).
+- `edition_isbn_missing` / `edition_asin_missing` penalties so a missing remote identifier does not look like a perfect match.
+- Audiobooks now penalise ebook editions through `wrong_format`; format scoring is traced.
+
+Remaining easy/medium ports: specific-book-over-series identification, paged book endpoint, Hardcover import lists. Larger matching/media changes stay queued.

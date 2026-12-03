@@ -41,6 +41,30 @@ namespace NzbDrone.Common.Test
             a.FuzzyMatch(b).Should().Be(expected);
         }
 
+        [TestCase("king", "KING", 1.0)]
+        [TestCase("The Black Eyed Peas", "the black eyed peas", 1.0)]
+        public void FuzzyMatchIsCaseInsensitiveForExactMatches(string a, string b, double expected)
+        {
+            a.FuzzyMatch(b).Should().Be(expected);
+        }
+
+        [Test]
+        public void FuzzyMatchShouldBoostAffixMatches()
+        {
+            // A single-word prefix/suffix should clear the 0.8 inexact-match
+            // threshold instead of scoring only on edit distance.
+            "kingdom".FuzzyMatch("king").Should().BeGreaterOrEqualTo(0.8);
+            "kingdom".FuzzyMatch("dom").Should().BeGreaterOrEqualTo(0.8);
+        }
+
+        [Test]
+        public void FuzzyMatchShouldNotBoostSingleWordSubstrings()
+        {
+            // "King" is contained in "Stephen King", but that alone should not be
+            // treated as a full match.
+            "Stephen King".FuzzyMatch("King").Should().BeLessThan(0.8);
+        }
+
         [TestCase("AVERY", "GARVEY", 3)]
         [TestCase("ADCROFT", "ADDESSI", 5)]
         [TestCase("BAIRD", "BAISDEN", 3)]
