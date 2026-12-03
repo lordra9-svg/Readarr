@@ -123,4 +123,9 @@ Sixth batch:
 - Default metadata endpoint moved from the retired `api.bookinfo.club/v1` to the maintained `api.bookinfo.pro` rreading-glasses instance.
 - Author/book search now goes through the configured metadata provider (including self-hosted rreading-glasses) instead of scraping Goodreads' autocomplete endpoint.
 
+Seventh batch:
+- Interactive search, book overview, calendar feeds and manual import no longer throw when a book has no monitored edition (bookshelf #202).
+- Book search falls back to the book title when no edition is monitored.
+- Custom-format scoring is null-safe when an author has no quality profile (bookshelf #189).
+
 Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
