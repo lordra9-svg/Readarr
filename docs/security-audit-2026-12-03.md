@@ -27,7 +27,15 @@ Remediated:
 - `src/NzbDrone.Common.Test/InstrumentationTests/CleanseLogMessageFixture.cs`
 - `src/NzbDrone.Core.Test/MusicTests/ArtistRepositoryTests/ArtistRepositoryFixture.cs`
 
-Added `.gitleaks.toml` allowlist for those fixture paths; re-scan reports **no leaks found**. No production secrets were found.
+Added `.gitleaks.toml` allowlist for those fixture paths; a working-tree re-scan reports **no leaks found**. No production secrets were found in the current tree.
+
+### Secrets — full git history
+A full-history scan (`gitleaks detect --config .gitleaks.toml`, all 10,752 commits, 2026-12-03) reports **60 generic-api-key findings**, none after 2024 and none introduced by this fork's changes:
+
+- **54 in pre-2020 history** — long-removed NzbDrone-era integrations and fixtures: Twitter, Last.fm, Loggly, Exceptron, Prowl, Headphones, and old RSS test XML.
+- **6 in 2020–2023** — two fake test-fixture values (`CleanseLogMessageFixture.cs`, `ArtistRepositoryFixture.cs`) and the public Goodreads consumer key/secret used by Goodreads clients.
+
+Scans of the current tree (`--no-git`), all commits since 2024-01-01, and all commits since 2026-11-01 report **no leaks**. History was not rewritten; the ancient values are assumed revoked or obsolete. Residual risk: those strings remain in git history if the repository is public.
 
 ### GitHub settings
 - Secret scanning: **enabled**
