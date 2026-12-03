@@ -1,3 +1,13 @@
+# Readarr (community maintenance fork)
+
+This repository is a fork of the archived [Readarr/Readarr](https://github.com/Readarr/Readarr) project. It is kept buildable and patched for local use while the metadata situation is evaluated.
+
+> **Status:** `dotnet restore` and `dotnet build src/Readarr.sln -c Release` succeed. The upstream metadata service (`api.bookinfo.club`) has been retired and no longer resolves, so lookups, refreshes and imports that need metadata will fail unless you point **Settings > Development > Metadata Source** at a compatible mirror such as [rreading-glasses](https://github.com/blampe/rreading-glasses). Treat this fork as experimental until a metadata source is wired in.
+
+The original upstream retirement announcement is kept below for context.
+
+---
+
 # Announcement: Retirement of Readarr
 
 We would like to announce that the [Readarr project](<https://github.com/Readarr/Readarr>) has been retired. This difficult decision was made due to a combination of factors: the project's metadata has become unusable, we no longer have the time to remake or repair it, and the community effort to transition to using Open Library as the source has stalled without much progress.
