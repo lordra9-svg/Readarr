@@ -243,6 +243,7 @@ namespace NzbDrone.Core.Test.ParserTests
 
             parseResult.AuthorName.Should().Be(expectedAuthor);
             parseResult.BookTitle.Should().Be(expectedBook);
+            parseResult.ReleaseTitle.Should().Be(report);
         }
 
         [TestCase("Ed Sheeran", "I See Fire", "Ed Sheeran I See Fire[Mimp3.eu].mp3 FLAC")]
