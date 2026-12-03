@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using FluentValidation.Results;
 using NLog;
@@ -36,18 +37,28 @@ namespace NzbDrone.Core.ImportLists.Goodreads
 
             try
             {
-                var series = _seriesInfo.GetSeriesInfo(Settings.SeriesId);
+                // Goodreads only returns the first 100 works per page. Keep requesting
+                // pages until one adds nothing new, which also makes providers that
+                // ignore the page parameter terminate instead of looping forever.
+                var seen = new HashSet<string>();
+                var pageNum = 1;
 
-                foreach (var work in series.Works)
+                while (pageNum <= 100)
                 {
-                    result.Add(new ImportListItemInfo
+                    var page = FetchPage(pageNum++);
+
+                    if (page == null || !page.Any())
                     {
-                        BookGoodreadsId = work.Id.ToString(),
-                        Book = work.OriginalTitle,
-                        EditionGoodreadsId = work.BestBook.Id.ToString(),
-                        Author = work.BestBook.AuthorName,
-                        AuthorGoodreadsId = work.BestBook.AuthorId.ToString()
-                    });
+                        break;
+                    }
+
+                    var added = page.Where(x => seen.Add(x.BookGoodreadsId)).ToList();
+                    result.AddRange(added);
+
+                    if (!added.Any())
+                    {
+                        break;
+                    }
                 }
 
                 _importListStatusService.RecordSuccess(Definition.Id);
@@ -60,6 +71,36 @@ namespace NzbDrone.Core.ImportLists.Goodreads
             return CleanupListItems(result);
         }
 
+        private List<ImportListItemInfo> FetchPage(int page)
+        {
+            var series = _seriesInfo.GetSeriesInfo(Settings.SeriesId, page);
+            var result = new List<ImportListItemInfo>();
+
+            if (series?.Works == null)
+            {
+                return result;
+            }
+
+            foreach (var work in series.Works)
+            {
+                if (work?.BestBook == null)
+                {
+                    continue;
+                }
+
+                result.Add(new ImportListItemInfo
+                {
+                    BookGoodreadsId = work.Id.ToString(),
+                    Book = work.OriginalTitle,
+                    EditionGoodreadsId = work.BestBook.Id.ToString(),
+                    Author = work.BestBook.AuthorName,
+                    AuthorGoodreadsId = work.BestBook.AuthorId.ToString()
+                });
+            }
+
+            return result;
+        }
+
         protected override void Test(List<ValidationFailure> failures)
         {
             failures.AddIfNotNull(TestConnection());
@@ -69,7 +110,7 @@ namespace NzbDrone.Core.ImportLists.Goodreads
         {
             try
             {
-                _seriesInfo.GetSeriesInfo(Settings.SeriesId);
+                _seriesInfo.GetSeriesInfo(Settings.SeriesId, 1);
                 return null;
             }
             catch (HttpException e)

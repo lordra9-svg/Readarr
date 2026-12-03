@@ -114,4 +114,9 @@ Fourth batch:
 - Move a book's files to the newly monitored edition when a book is edited.
 - Strip `mobi-asin:`/`asin:`/`goodreads:` prefixes from EPUB identifiers.
 
-Remaining easy/medium ports: specific-book-over-series identification, paged book endpoint, Hardcover import lists. Larger matching/media changes stay queued.
+Fifth batch:
+- Goodreads series import now pages through all works (with duplicate/loop protection) instead of only the first 100.
+- Media-cover download skips null, empty, or malformed cover URLs.
+- Book cover refresh no longer throws when a book has no monitored edition.
+
+Remaining easy/medium ports: paged book endpoint, Hardcover import lists, search-ordering review. Larger matching/media changes stay queued.
