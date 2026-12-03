@@ -57,5 +57,8 @@ jobs:
       - name: Install
         run: yarn install --frozen-lockfile --network-timeout 120000
 
+      - name: Lint
+        run: yarn lint
+
       - name: Build
         run: yarn build
