@@ -8,6 +8,7 @@ using NzbDrone.Common.Disk;
 using NzbDrone.Core.Books;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.MediaFiles.BookImport;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.RootFolders;
@@ -134,6 +135,32 @@ namespace NzbDrone.Core.Test.MediaFiles
             Subject.UpgradeBookFile(_trackFile, _localTrack);
 
             // Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(_localTrack.Book.BookFiles.Value, It.IsAny<DeleteMediaFileReason>()), Times.Never());
+        }
+
+        [Test]
+        public void should_throw_when_root_folder_is_missing()
+        {
+            _localTrack.Book = Builder<Book>.CreateNew()
+                .With(e => e.BookFiles = new LazyLoaded<List<BookFile>>(new List<BookFile>()))
+                .Build();
+
+            Mocker.GetMock<IRootFolderService>()
+                .Setup(c => c.GetBestRootFolder(It.IsAny<string>()))
+                .Returns((RootFolder)null);
+
+            System.Action act = () => Subject.UpgradeBookFile(_trackFile, _localTrack);
+
+            act.Should().Throw<RootFolderNotFoundException>();
+        }
+
+        [Test]
+        public void should_not_throw_when_bookfiles_is_null()
+        {
+            _localTrack.Book = Builder<Book>.CreateNew()
+                .With(e => e.BookFiles = new LazyLoaded<List<BookFile>>())
+                .Build();
+
+            Subject.Invoking(s => s.UpgradeBookFile(_trackFile, _localTrack)).Should().NotThrow();
         }
 
         private void GivenDestinationFolder(string folder)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NLog;
@@ -53,10 +54,16 @@ namespace NzbDrone.Core.MediaFiles
         public BookFileMoveResult UpgradeBookFile(BookFile bookFile, LocalBook localBook, bool copyOnly = false)
         {
             var moveFileResult = new BookFileMoveResult();
-            var existingFiles = localBook.Book.BookFiles.Value;
+            var existingFiles = localBook.Book?.BookFiles?.Value ?? new List<BookFile>();
 
             var rootFolderPath = _diskProvider.GetParentFolder(localBook.Author.Path);
             var rootFolder = _rootFolderService.GetBestRootFolder(rootFolderPath);
+
+            if (rootFolder == null)
+            {
+                throw new RootFolderNotFoundException($"Root folder '{rootFolderPath}' was not found.");
+            }
+
             var isCalibre = rootFolder.IsCalibreLibrary && rootFolder.CalibreSettings != null;
 
             var settings = rootFolder.CalibreSettings;
@@ -162,7 +169,9 @@ namespace NzbDrone.Core.MediaFiles
 
         private bool IsInFolder(string path, string folder)
         {
-            return _diskProvider.GetParentFolder(path).PathEquals(folder);
+            var parent = _diskProvider.GetParentFolder(path);
+
+            return parent != null && parent.PathEquals(folder);
         }
     }
 }
