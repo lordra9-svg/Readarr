@@ -93,7 +93,6 @@
     "@babel/preset-env": "7.29.17",
     "@babel/preset-react": "7.29.17",
     "@babel/preset-typescript": "7.29.17",
-    "@csstools/postcss-color-function": "5.0.17",
     "@types/lodash": "4.14.195",
     "@types/react-lazyload": "3.2.3",
     "@types/redux-actions": "2.6.5",
