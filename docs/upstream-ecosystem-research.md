@@ -162,4 +162,7 @@ Fourteenth batch:
 - Language canonicalisation now handles ISO 639-2 alternative names (`Dutch; Flemish`), retired two-letter codes (`iw`, `in`), regional/informal names (`American English`, `Farsi`), parenthesised variants, trailing dots, and comma/semicolon language lists (bookshelf #203).
 - Metadata profile language filtering rejects unmappable non-empty languages instead of treating them as "no language".
 
+Fifteenth batch:
+- qBittorrent add operations treat HTTP 409 Conflict as success, since that means the torrent already exists in the client (Faustvii #36 / bookshelf #184).
+
 Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
