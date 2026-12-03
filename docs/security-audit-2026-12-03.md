@@ -24,7 +24,7 @@ Remediated:
 - resolutions: `immutable` 4.3.9, `ws` 7.5.14, `@babel/runtime` 7.29.17
 
 ### Frontend dev dependencies
-`yarn audit` all groups after remediation: **235 findings (140 high, 74 moderate, 21 low)**, all in dev/build dependencies. Main packages: `brace-expansion` (45), `minimatch` (33), `fast-uri` (16), `nanoid` (9), `postcss` (8), `browserslist` (8), `picomatch` (6), `js-yaml` (6).
+`yarn audit` after remediation: **117 findings (75 high, 33 moderate, 9 low)**, all in dev/build dependencies. That is down from 235/140 before this pass. OSV-Scanner reports remaining vulnerable versions in `brace-expansion` (1.1.11/2.0.1), `minimatch` (3.x/5.x/9.x), `ajv` 6.12.6/8.17.1 and `yaml` 1.10.2. These are build-time only and require major toolchain work.
 
 ### Secrets
 `gitleaks 8.28 dir` over a clean `git archive` found 3 generic-api-key matches, all fake values in test fixtures:
@@ -36,10 +36,10 @@ Added `.gitleaks.toml` allowlist for those fixture paths; re-scan reports **no l
 ### GitHub settings
 - Secret scanning: **enabled**
 - Secret scanning push protection: **enabled**
-- Dependabot alerts / security updates: **disabled**
+- Dependabot alerts / security updates: **enabled**
 - `develop` branch protection: **none**
-- Actions permissions: allow all; SHA pinning not required
-- Workflows use version tags, not commit SHAs
+- Actions permissions: allow all; **SHA pinning now required**
+- All workflow actions are pinned to commit SHAs
 
 ## Remediation plan, easiest → hardest
 
@@ -48,9 +48,9 @@ Added `.gitleaks.toml` allowlist for those fixture paths; re-scan reports **no l
 3. **Done** — add `.gitleaks.toml` allowlist for test-fixture false positives.
 4. **Done** — least-privilege permissions for the lock workflow.
 5. **Done** — CI now runs the production dependency audit, has bounded timeouts, and cancels superseded runs.
-6. **Easy/medium** — pin every GitHub Action to a commit SHA, then enable `sha_pinning_required` for the repository.
-7. **Medium** — enable Dependabot alerts/security updates and add branch protection for `develop` with the Build check required.
-8. **Medium** — upgrade low-risk dev dependencies via resolutions: `nanoid`, `fast-uri`, `js-yaml`, `postcss`, `browserslist`, `picomatch`.
-9. **Hard** — upgrade the glob toolchain (`minimatch` / `brace-expansion`) and major build tools (ESLint 8, webpack 5.95, Stylelint 15); these span multiple major versions and need config migration.
+6. **Done** — pin every GitHub Action to a commit SHA; `sha_pinning_required` is now enabled on the repository.
+7. **Partial** — Dependabot alerts/security updates are now enabled. Add branch protection for `develop` with the Build check required.
+8. **Done** — low-risk dev resolutions: `nanoid`, `fast-uri`, `js-yaml`, `browserslist`, `picomatch`, `flatted`, `source-map-js`, plus Babel/webpack/postcss/terser/rimraf upgrades and replacement of `postcss-color-function` with `@csstools/postcss-color-function`.
+9. **Hard** — upgrade the glob toolchain (`minimatch` / `brace-expansion`) and remaining `ajv`/`yaml` consumers; these span multiple major versions and need config migration.
 10. **Hard** — resolve ImageSharp: obtain a Six Labors key and move to 3.2.1+, or replace the image library; remove the audit suppressions.
 11. **Hard/functional** — decide the metadata/update service story; the default `api.bookinfo.club` and `readarr.servarr.com` endpoints are retired.
