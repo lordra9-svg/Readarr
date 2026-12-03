@@ -67,6 +67,31 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         }
 
         [Test]
+        public async Task BookSearch_should_fall_back_to_book_title_when_no_edition_is_monitored()
+        {
+            var book = Builder<Book>.CreateNew()
+                .With(e => e.Author = _author)
+                .With(e => e.Title = "Book Title")
+                .Build();
+
+            var edition = Builder<Edition>.CreateNew()
+                .With(e => e.Book = book)
+                .With(e => e.Monitored = false)
+                .With(e => e.Title = "Edition Title")
+                .Build();
+
+            book.Editions = new List<Edition> { edition };
+
+            var allCriteria = WatchForSearchCriteria();
+
+            await Subject.BookSearch(book, false, true, false);
+
+            var criteria = allCriteria.OfType<BookSearchCriteria>().Single();
+
+            criteria.BookTitle.Should().Be("Book Title");
+        }
+
+        [Test]
         public async Task Tags_IndexerTags_AuthorNoTags_IndexerNotIncluded()
         {
             _mockIndexer.SetupGet(s => s.Definition).Returns(new IndexerDefinition
