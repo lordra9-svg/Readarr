@@ -144,4 +144,10 @@ Tenth batch:
 - Scheduled rescans use `Matched` so unlinked files can be reconsidered (bookshelf #187).
 - One book failing cover refresh no longer stops the rest of an author's covers (bookshelf #196).
 
-Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
+Eleventh batch:
+- File-tag ASIN/ISBN values are validated before comparison; malformed Calibre UUIDs are ignored.
+- A differing ISBN/ASIN is treated like a missing identifier (small penalty) instead of a strong mismatch, while a missing edition identifier still keeps the specific-book penalty.
+- Upgrade deletion is restricted to files in the computed destination folder; a file outside it is detached, not deleted, preventing unrelated-book data loss (bookshelf #173/#185).
+- Manual import tolerates downloads with no import item/output path.
+
+Remaining easy/medium ports: paged book endpoint, Hardcover import lists, configurable match threshold, update-provider review. Larger matching/media changes stay queued.
