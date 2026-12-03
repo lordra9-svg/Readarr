@@ -1,0 +1,11 @@
+title = "Readarr fork gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake credentials used by log-cleansing and metadata fixtures"
+paths = [
+  '''src/NzbDrone.Common.Test/InstrumentationTests/CleanseLogMessageFixture.cs''',
+  '''src/NzbDrone.Core.Test/MusicTests/ArtistRepositoryTests/ArtistRepositoryFixture.cs''',
+]

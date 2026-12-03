@@ -10,10 +10,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend:
     name: Backend (build + unit tests)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -46,6 +51,7 @@ jobs:
   frontend:
     name: Frontend (webpack)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -56,6 +62,9 @@ jobs:
 
       - name: Install
         run: yarn install --frozen-lockfile --network-timeout 120000
+
+      - name: Audit production dependencies
+        run: yarn audit --groups dependencies --level moderate
 
       - name: Lint
         run: yarn lint
