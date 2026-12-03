@@ -58,17 +58,31 @@ namespace NzbDrone.Core.Datastore
                     {
                         version = db.QueryFirstOrDefault<string>("SHOW server_version");
 
-                        //Postgres can return extra info about operating system on version call, ignore this
-                        version = Regex.Replace(version, @"\(.*?\)", "");
+                        // Postgres can return extra info after the version number, ignore this
+                        version = Regex.Replace(version ?? string.Empty, @"\(.*?\)", "");
                     }
                     catch
                     {
                         version = db.QueryFirstOrDefault<string>("SELECT sqlite_version()");
                     }
 
-                    return new Version(version);
+                    return ParseServerVersion(version);
                 }
             }
+        }
+
+        public static Version ParseServerVersion(string version)
+        {
+            if (string.IsNullOrWhiteSpace(version))
+            {
+                return new Version(0, 0);
+            }
+
+            // Some distributions (for example Percona) append vendor text:
+            // "17.10 - Percona Server for PostgreSQL 17.10.1".
+            var match = Regex.Match(version, @"\d+(?:\.\d+){1,3}");
+
+            return match.Success ? new Version(match.Value) : new Version(0, 0);
         }
 
         public int Migration

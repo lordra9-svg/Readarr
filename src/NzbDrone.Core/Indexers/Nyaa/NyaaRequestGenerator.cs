@@ -19,12 +19,22 @@ namespace NzbDrone.Core.Indexers.Nyaa
 
         public virtual IndexerPageableRequestChain GetSearchRequests(BookSearchCriteria searchCriteria)
         {
-            throw new System.NotImplementedException();
+            var pageableRequests = new IndexerPageableRequestChain();
+            var term = PrepareQuery($"{searchCriteria.Author?.Name} {searchCriteria.BookQuery}".Trim());
+
+            pageableRequests.Add(GetPagedRequests(term));
+
+            return pageableRequests;
         }
 
         public virtual IndexerPageableRequestChain GetSearchRequests(AuthorSearchCriteria searchCriteria)
         {
-            throw new System.NotImplementedException();
+            var pageableRequests = new IndexerPageableRequestChain();
+            var term = PrepareQuery(searchCriteria.Author?.Name?.Trim());
+
+            pageableRequests.Add(GetPagedRequests(term));
+
+            return pageableRequests;
         }
 
         private IEnumerable<IndexerRequest> GetPagedRequests(string term)
@@ -41,7 +51,7 @@ namespace NzbDrone.Core.Indexers.Nyaa
 
         private string PrepareQuery(string query)
         {
-            return query.Replace(' ', '+');
+            return query?.Replace(' ', '+') ?? string.Empty;
         }
     }
 }

@@ -46,5 +46,22 @@ namespace NzbDrone.Core.Test.Datastore
         {
             Mocker.Resolve<IDatabase>().Version.Should().BeGreaterThan(new Version("3.0.0"));
         }
+
+        [TestCase("17.10", "17.10")]
+        [TestCase("17.10 - Percona Server for PostgreSQL 17.10.1", "17.10")]
+        [TestCase("16.4 (Debian 16.4-1.pgdg120+2)", "16.4")]
+        [TestCase("3.45.1", "3.45.1")]
+        public void parse_server_version(string raw, string expected)
+        {
+            Database.ParseServerVersion(raw).Should().Be(new Version(expected));
+        }
+
+        [TestCase("")]
+        [TestCase(null)]
+        [TestCase("not a version")]
+        public void parse_server_version_should_fall_back(string raw)
+        {
+            Database.ParseServerVersion(raw).Should().Be(new Version(0, 0));
+        }
     }
 }

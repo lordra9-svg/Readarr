@@ -543,6 +543,10 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             {
                 book.UseDbFieldsFrom(dbBook);
 
+                // UseDbFieldsFrom gives the book a database Id, so import no longer swaps in the
+                // DB copy and UpgradeBookFile reads BookFiles straight off this instance.
+                book.BookFiles = dbBook.BookFiles;
+
                 var editions = _editionService.GetEditionsByBook(dbBook.Id).ToDictionary(x => x.ForeignEditionId);
 
                 // If we have any database editions, exactly one will be monitored.
@@ -554,6 +558,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
                     if (editions.TryGetValue(edition.ForeignEditionId, out var dbEdition))
                     {
                         edition.UseDbFieldsFrom(dbEdition);
+                        edition.BookFiles = dbEdition.BookFiles;
                     }
                 }
 
@@ -890,16 +895,19 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             {
                 book.Editions = resource.Books.Select(x => MapEdition(x)).ToList();
 
-                // monitor the most popular release
-                var mostPopular = book.Editions.Value.MaxBy(x => x.Ratings.Popularity);
-                if (mostPopular != null)
+                // Prefer the provider's chosen edition, retaining the popularity fallback.
+                var selectedEdition = book.Editions.Value.FirstOrDefault(x =>
+                    resource.BestBookId > 0 && x.ForeignEditionId == resource.BestBookId.ToString())
+                    ?? book.Editions.Value.MaxBy(x => x.Ratings.Popularity);
+
+                if (selectedEdition != null)
                 {
-                    mostPopular.Monitored = true;
+                    selectedEdition.Monitored = true;
 
                     // fix work title if missing
                     if (book.Title.IsNullOrWhiteSpace())
                     {
-                        book.Title = mostPopular.Title;
+                        book.Title = selectedEdition.Title;
                     }
                 }
             }

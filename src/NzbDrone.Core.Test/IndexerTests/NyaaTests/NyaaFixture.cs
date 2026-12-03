@@ -6,8 +6,10 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Http;
+using NzbDrone.Core.Books;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Indexers.Nyaa;
+using NzbDrone.Core.IndexerSearch.Definitions;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Test.Framework;
 
@@ -24,6 +26,43 @@ namespace NzbDrone.Core.Test.IndexerTests.NyaaTests
                 Name = "Nyaa",
                 Settings = new NyaaSettings()
             };
+        }
+
+        [Test]
+        public void should_generate_book_search_request()
+        {
+            var generator = new NyaaRequestGenerator
+            {
+                Settings = new NyaaSettings { BaseUrl = "https://nyaa.si" }
+            };
+
+            var criteria = new BookSearchCriteria
+            {
+                Author = new Author { Name = "Stephen King" },
+                BookTitle = "The Shining"
+            };
+
+            var request = generator.GetSearchRequests(criteria).GetAllTiers().SelectMany(x => x).Single();
+
+            request.Url.FullUri.Should().Contain("term=Stephen+King+Shining");
+        }
+
+        [Test]
+        public void should_generate_author_search_request()
+        {
+            var generator = new NyaaRequestGenerator
+            {
+                Settings = new NyaaSettings { BaseUrl = "https://nyaa.si" }
+            };
+
+            var criteria = new AuthorSearchCriteria
+            {
+                Author = new Author { Name = "Stephen King" }
+            };
+
+            var request = generator.GetSearchRequests(criteria).GetAllTiers().SelectMany(x => x).Single();
+
+            request.Url.FullUri.Should().Contain("term=Stephen+King");
         }
 
         [Test]

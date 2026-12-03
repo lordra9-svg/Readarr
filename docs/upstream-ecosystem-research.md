@@ -135,4 +135,13 @@ Eighth batch:
 Ninth batch:
 - Kavita notifications send the bare folder path: no event header prefix and no doubled slashes (bookshelf #166).
 
+Tenth batch:
+- Parse PostgreSQL server versions with trailing vendor text (Percona/Debian), so system status no longer 500s (bookshelf #190).
+- Nyaa search requests are implemented for author and book searches instead of throwing (bookshelf #103).
+- Initial book mapping prefers the provider's `BestBookId` edition, falling back to popularity (bookshelf #193).
+- Book refresh keeps owned and manually added editions omitted by an incomplete response (bookshelf #194).
+- Metadata search matches now carry the database `BookFiles` collection, avoiding an upgrade-path null (bookshelf #188).
+- Scheduled rescans use `Matched` so unlinked files can be reconsidered (bookshelf #187).
+- One book failing cover refresh no longer stops the rest of an author's covers (bookshelf #196).
+
 Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
