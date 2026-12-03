@@ -272,6 +272,7 @@ namespace NzbDrone.Core.Test.Profiles.Metadata
             var profile = Builder<MetadataProfile>.CreateNew()
                 .With(p => p.Id = 1)
                 .With(p => p.MinPopularity = 100)
+                .With(p => p.AllowedLanguages = null)
                 .With(p => p.Ignored = new List<string>())
                 .Build();
 
