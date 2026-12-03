@@ -170,13 +170,40 @@ namespace NzbDrone.Common.Extensions
             {
                 return 0;
             }
-            else if (a.Contains(" ") && b.Contains(" "))
+            else if (a.EqualsIgnoreCase(b))
+            {
+                return 1.0;
+            }
+            else if (a.Contains(' ', StringComparison.OrdinalIgnoreCase) && b.Contains(' ', StringComparison.OrdinalIgnoreCase))
             {
                 var partsA = a.Split(' ');
                 var partsB = b.Split(' ');
 
                 var coef = (FuzzyMatchComponents(partsA, partsB) + FuzzyMatchComponents(partsB, partsA)) / (partsA.Length + partsB.Length);
                 return Math.Max(coef, LevenshteinCoefficient(a, b));
+            }
+            else if (a.Contains(b, StringComparison.OrdinalIgnoreCase) || b.Contains(a, StringComparison.OrdinalIgnoreCase))
+            {
+                var coef = LevenshteinCoefficient(a, b);
+
+                // If only one side is multi-word, the containment is most likely a
+                // substring artifact ("King" inside "Stephen King") rather than a match.
+                if (a.Contains(' ', StringComparison.OrdinalIgnoreCase) ^ b.Contains(' ', StringComparison.OrdinalIgnoreCase))
+                {
+                    return coef;
+                }
+
+                if (a.StartsWith(b, StringComparison.OrdinalIgnoreCase)
+                    || b.StartsWith(a, StringComparison.OrdinalIgnoreCase)
+                    || a.EndsWith(b, StringComparison.OrdinalIgnoreCase)
+                    || b.EndsWith(a, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Treat a prefix/suffix match as at least the 0.8 match threshold
+                    // used by the inexact author/book searches.
+                    return Math.Min(1.0, 0.8 + coef);
+                }
+
+                return coef;
             }
             else
             {
