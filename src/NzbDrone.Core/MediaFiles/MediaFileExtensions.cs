@@ -38,6 +38,7 @@ namespace NzbDrone.Core.MediaFiles
                 { ".mp4a", Quality.MP3 },
                 { ".ogg", Quality.MP3 },
                 { ".oga", Quality.MP3 },
+                { ".opus", Quality.MP3 },
                 { ".vorbis", Quality.MP3 },
             };
         }
