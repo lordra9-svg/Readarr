@@ -2,7 +2,14 @@
 
 ## Reporting a Vulnerability
 
-Please report (suspected) security vulnerabilities on Discord (preferred) to
-any of the Servarr Dev role holders (red names) or via email: development@servarr.com. You will receive a response from
-us within 72 hours. If the issue is confirmed, we will release a patch as soon
-as possible depending on complexity/severity.
+Please use GitHub private vulnerability reporting for this fork:
+
+https://github.com/lordra9-svg/Readarr/security/advisories/new
+
+Do not open a public issue for a suspected vulnerability. Include the affected
+version/commit, reproduction steps, impact, and any proof-of-concept details.
+Reports will be acknowledged as soon as possible and fixed in a private branch
+before disclosure.
+
+The upstream Readarr project is archived; the contact addresses in its old
+policy are no longer maintained.

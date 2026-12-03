@@ -10,14 +10,19 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend:
     name: Backend (build + unit tests)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@v6.1.0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
           cache: true
@@ -38,7 +43,7 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unit-test-results
           path: TestResults
@@ -46,16 +51,53 @@ jobs:
   frontend:
     name: Frontend (webpack)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 20
           cache: yarn
 
       - name: Install
         run: yarn install --frozen-lockfile --network-timeout 120000
+
+      - name: Audit production dependencies
+        run: |
+          audit_output=$(yarn audit --groups dependencies --json || true)
+          printf '%s' "$audit_output" | node -e '
+            let data = "";
+            process.stdin.on("data", (chunk) => data += chunk);
+            process.stdin.on("end", () => {
+              let lines;
+              try {
+                lines = data.trim().split("\n").filter(Boolean).map((line) => JSON.parse(line));
+              } catch (err) {
+                console.error("Unable to parse yarn audit output:", err.message);
+                process.exit(1);
+              }
+
+              if (!lines.some((line) => line.type === "auditSummary")) {
+                console.error("yarn audit did not complete");
+                process.exit(1);
+              }
+
+              const bad = lines.filter((line) =>
+                line.type === "auditAdvisory" &&
+                ["moderate", "high", "critical"].includes(line.data.advisory.severity)
+              );
+
+              if (bad.length) {
+                for (const line of bad) {
+                  console.error(line.data.advisory.severity.toUpperCase() + " " + line.data.advisory.module_name + ": " + line.data.advisory.title);
+                }
+                process.exit(1);
+              }
+
+              console.log("No moderate/high/critical production advisories");
+            });
+          '
 
       - name: Lint
         run: yarn lint

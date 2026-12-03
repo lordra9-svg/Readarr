@@ -1,0 +1,27 @@
+title = "Readarr fork gitleaks config"
+
+[extend]
+useDefault = true
+
+# Fake tracker passkeys in the log-cleansing test fixture.
+[[allowlists]]
+description = "Fake tracker passkey in CleanseLogMessageFixture"
+condition = "AND"
+paths = [
+  '''src/NzbDrone.Common.Test/InstrumentationTests/CleanseLogMessageFixture.cs''',
+]
+regexes = [
+  '''9pr04sg601233210IMAveQL2tyu8xyui''',
+]
+
+# Fake MusicBrainz UUIDs used as author metadata in the repository fixture.
+[[allowlists]]
+description = "Fake author UUIDs in ArtistRepositoryFixture"
+condition = "AND"
+paths = [
+  '''src/NzbDrone.Core.Test/MusicTests/ArtistRepositoryTests/ArtistRepositoryFixture.cs''',
+]
+regexes = [
+  '''d5be5333-4171-427e-8e12-732087c6b78e''',
+  '''6f2ed437-825c-4cea-bb58-bf7688c6317a''',
+]
