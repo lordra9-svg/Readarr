@@ -294,6 +294,16 @@ namespace NzbDrone.Core.Datastore
                 // Generic collection
                 item = body.Arguments[0];
             }
+            else if (body.Method.DeclaringType == typeof(MemoryExtensions) && body.Method.Name == nameof(MemoryExtensions.Contains) && body.Arguments.Count >= 2)
+            {
+                // .NET 10 resolves array.Contains(...) to MemoryExtensions.Contains(ReadOnlySpan<T>, T, IEqualityComparer<T>)
+                var source = body.Arguments[0];
+
+                list = source is MethodCallExpression { Method.Name: "op_Implicit", Arguments.Count: 1 } conversion
+                    ? conversion.Arguments[0]
+                    : source;
+                item = body.Arguments[1];
+            }
             else
             {
                 // Static method

@@ -15,11 +15,11 @@ jobs:
     name: Backend (build + unit tests)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6.1.0
         with:
-          dotnet-version: 6.0.x
+          dotnet-version: 10.0.x
           cache: true
           cache-dependency-path: src/Directory.Packages.props
 
@@ -38,7 +38,7 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: unit-test-results
           path: TestResults
@@ -47,9 +47,9 @@ jobs:
     name: Frontend (webpack)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 20
           cache: yarn
