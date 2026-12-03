@@ -60,5 +60,8 @@ jobs:
       - name: Lint
         run: yarn lint
 
+      - name: Stylelint
+        run: yarn stylelint-linux
+
       - name: Build
         run: yarn build
