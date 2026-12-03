@@ -93,4 +93,10 @@ Goal: identify features and fixes worth porting to this Readarr fork.
 
 ## 5. This batch
 
-Implementing the three easy, self-contained ports: qBittorrent auth, AudioTag null safety, EPUB Goodreads ID. Larger matching/media changes stay queued until the easy batch is verified.
+First batch (merged): qBittorrent auth, AudioTag null safety, EPUB Goodreads ID.
+
+Second batch:
+- `METADATA_URL` / `READARR_METADATA_URL` environment fallback for the metadata source.
+- Cleanse PostgreSQL connection strings from migration log output.
+
+Remaining easy/medium ports: fuzzy/series-aware matching, specific-book-over-series identification, paged book endpoint, Hardcover import lists. Larger matching/media changes stay queued.
