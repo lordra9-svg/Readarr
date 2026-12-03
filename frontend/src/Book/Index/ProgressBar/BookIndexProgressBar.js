@@ -16,14 +16,14 @@ function BookIndexProgressBar(props) {
     detailedProgressBar
   } = props;
 
-  const progress = bookFileCount && bookCount ? (totalBookCount / bookCount) * 100 : 0;
+  const progress = bookFileCount ? 100 : 0;
   const text = `${bookFileCount ? bookCount : 0} / ${totalBookCount}`;
 
   return (
     <ProgressBar
       className={styles.progressBar}
       containerClassName={styles.progress}
-      progress={100}
+      progress={progress}
       kind={getProgressBarKind('ended', monitored, progress)}
       size={detailedProgressBar ? sizes.MEDIUM : sizes.SMALL}
       showText={detailedProgressBar}

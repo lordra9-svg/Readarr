@@ -206,7 +206,11 @@ namespace NzbDrone.Core.MediaFiles
             {
                 var edition = file.Edition.Value;
                 var book = edition.Book.Value;
-                var serieslink = book.SeriesLinks.Value.OrderBy(x => x.SeriesPosition).FirstOrDefault(x => x.Series.Value.Title.IsNotNullOrWhiteSpace());
+                var serieslink = book.SeriesLinks.Value
+                    .Where(x => x.Series.Value.Title.IsNotNullOrWhiteSpace())
+                    .OrderByDescending(x => x.IsPrimary)
+                    .ThenBy(x => x.SeriesPosition)
+                    .FirstOrDefault();
 
                 var series = serieslink?.Series.Value;
                 double? seriesIndex = null;

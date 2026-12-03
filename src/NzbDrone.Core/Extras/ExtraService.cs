@@ -92,7 +92,7 @@ namespace NzbDrone.Core.Extras
 
             foreach (var matchingFilename in filteredFilenames)
             {
-                var matchingExtension = wantedExtensions.FirstOrDefault(e => matchingFilename.EndsWith(e));
+                var matchingExtension = wantedExtensions.FirstOrDefault(e => matchingFilename.EndsWith(e, StringComparison.OrdinalIgnoreCase));
 
                 if (matchingExtension == null)
                 {

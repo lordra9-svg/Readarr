@@ -6,6 +6,8 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Books;
+using NzbDrone.Core.Books.Events;
+using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Test.Common;
@@ -62,6 +64,24 @@ namespace NzbDrone.Core.Test.MusicTests.AuthorServiceTests
                 var expectedPath = _authors.Single(ser => ser.Id == s.Id).Path;
                 s.Path.Should().Be(expectedPath);
             });
+        }
+
+        [Test]
+        public void should_publish_author_edited_event_for_each_author()
+        {
+            var author = Builder<Author>.CreateNew()
+                                        .With(s => s.Id = 1)
+                                        .With(s => s.RootFolderPath = "")
+                                        .Build();
+
+            Mocker.GetMock<IAuthorRepository>()
+                .Setup(s => s.Get(It.IsAny<IEnumerable<int>>()))
+                .Returns(new List<Author> { author });
+
+            Subject.UpdateAuthors(new List<Author> { author }, false);
+
+            Mocker.GetMock<IEventAggregator>()
+                .Verify(v => v.PublishEvent(It.IsAny<AuthorEditedEvent>()), Times.Once());
         }
 
         [Test]

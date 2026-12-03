@@ -29,7 +29,14 @@ UpdateVersionNumber()
 
 EnableExtraPlatformsInSDK()
 {
-    SDK_PATH=$(dotnet --list-sdks | tail -1 | sed -E 's/^[^ ]+ \[(.*)\]$/\1/')/$(dotnet --list-sdks | tail -1 | sed -E 's/^([^ ]+) .*/\1/')
+    SDK_VERSION=$(dotnet --version)
+    SDK_PATH=$(dotnet --list-sdks | awk -v version="$SDK_VERSION" '$1 == version { sub(/^[^[]*\[/, ""); sub(/\]$/, ""); print $0 "/" version }')
+
+    if [ -z "$SDK_PATH" ]; then
+        echo "Unable to locate the selected .NET SDK ($SDK_VERSION)"
+        exit 1
+    fi
+
     BUNDLEDVERSIONS="${SDK_PATH}/Microsoft.NETCoreSdk.BundledVersions.props"
     if grep -q freebsd-x64 $BUNDLEDVERSIONS; then
         echo "Extra platforms already enabled"

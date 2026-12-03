@@ -242,6 +242,10 @@ namespace NzbDrone.Core.Books
             _cache.Clear();
             _logger.Debug("Updating {0} author", author.Count);
 
+            var storedAuthors = _authorRepository
+                .Get(author.Select(s => s.Id))
+                .ToDictionary(s => s.Id);
+
             foreach (var s in author)
             {
                 _logger.Trace("Updating: {0}", s.Name);
@@ -259,6 +263,15 @@ namespace NzbDrone.Core.Books
             }
 
             _authorRepository.UpdateMany(author);
+
+            foreach (var updatedAuthor in author)
+            {
+                if (storedAuthors.TryGetValue(updatedAuthor.Id, out var storedAuthor))
+                {
+                    _eventAggregator.PublishEvent(new AuthorEditedEvent(updatedAuthor, storedAuthor));
+                }
+            }
+
             _logger.Debug("{0} authors updated", author.Count);
 
             return author;

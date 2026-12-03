@@ -33,7 +33,7 @@ jobs:
         run: >
           dotnet test src/Readarr.sln -c Release --no-build
           --filter "Category!=IntegrationTest&Category!=AutomationTest&Category!=ManualTest"
-          --logger "trx;LogFileName=unit-tests.trx"
+          --logger trx
           --results-directory TestResults
 
       - name: Upload test results
@@ -56,6 +56,12 @@ jobs:
 
       - name: Install
         run: yarn install --frozen-lockfile --network-timeout 120000
+
+      - name: Lint
+        run: yarn lint
+
+      - name: Stylelint
+        run: yarn stylelint-linux
 
       - name: Build
         run: yarn build
