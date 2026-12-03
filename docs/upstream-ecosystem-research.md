@@ -119,4 +119,8 @@ Fifth batch:
 - Media-cover download skips null, empty, or malformed cover URLs.
 - Book cover refresh no longer throws when a book has no monitored edition.
 
-Remaining easy/medium ports: paged book endpoint, Hardcover import lists, search-ordering review. Larger matching/media changes stay queued.
+Sixth batch:
+- Default metadata endpoint moved from the retired `api.bookinfo.club/v1` to the maintained `api.bookinfo.pro` rreading-glasses instance.
+- Author/book search now goes through the configured metadata provider (including self-hosted rreading-glasses) instead of scraping Goodreads' autocomplete endpoint.
+
+Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
