@@ -153,4 +153,9 @@ Eleventh batch:
 Twelfth batch:
 - Minimum import match percentage is configurable under Settings → Media Management → advanced (50–99%, default 80% to preserve current behavior) instead of a hard-coded constant (bookshelf #132).
 
-Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
+Thirteenth batch:
+- Upgrade path tolerates a book without loaded `BookFiles` and reports a missing root folder explicitly.
+- Manual import treats a null file list as empty.
+- Book poster metadata uses the themed card background instead of a hard-coded colour.
+
+Remaining easy/medium ports: paged book endpoint, Hardcover import lists, language-alias mapping, update-provider review. Larger matching/media changes stay queued.

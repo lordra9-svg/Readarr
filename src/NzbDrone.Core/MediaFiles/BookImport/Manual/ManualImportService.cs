@@ -299,6 +299,8 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Manual
 
         public void Execute(ManualImportCommand message)
         {
+            message.Files ??= new List<ManualImportFile>();
+
             _logger.ProgressTrace("Manually importing {0} files using mode {1}", message.Files.Count, message.ImportMode);
 
             var imported = new List<ImportResult>();
