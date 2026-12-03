@@ -68,6 +68,13 @@ namespace NzbDrone.Core.Books.Calibre
             _logger = logger;
         }
 
+        public static string GetFormatExtension(string path)
+        {
+            // Calibre's content server sanitizes a leading dot into an underscore
+            // (_epub), so send the bare extension.
+            return Path.GetExtension(path).TrimStart('.');
+        }
+
         public static string GetOriginalFormat(Dictionary<string, CalibreBookFormat> formats)
         {
             return formats
@@ -173,7 +180,7 @@ namespace NzbDrone.Core.Books.Calibre
 
         private void AddFormat(BookFile file, CalibreSettings settings)
         {
-            var format = Path.GetExtension(file.Path);
+            var format = GetFormatExtension(file.Path);
             var bookData = Convert.ToBase64String(File.ReadAllBytes(file.Path));
 
             var payload = new CalibreChangesPayload
@@ -586,7 +593,7 @@ namespace NzbDrone.Core.Books.Calibre
 
             while (true)
             {
-                var status = _httpClient.Get<CalibreConversionStatus>(request).Resource;
+                var status = _httpClient.Post<CalibreConversionStatus>(request).Resource;
 
                 if (!status.Running)
                 {
