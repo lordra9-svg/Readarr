@@ -171,4 +171,7 @@ Sixteenth batch:
 Seventeenth batch:
 - Calibre 9.16 compatibility: send the format extension without a leading dot (avoids `_EPUB`), and poll `conversion/status` with POST (avoids HTTP 405) (bookshelf #198).
 
+Twenty-second batch:
+- Search-criteria parsing falls back to any edition when a book has no monitored edition, instead of throwing `Sequence contains no matching element`.
+
 Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
