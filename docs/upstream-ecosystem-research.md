@@ -171,4 +171,7 @@ Sixteenth batch:
 Seventeenth batch:
 - Calibre 9.16 compatibility: send the format extension without a leading dot (avoids `_EPUB`), and poll `conversion/status` with POST (avoids HTTP 405) (bookshelf #198).
 
+Nineteenth batch:
+- Notification and merge paths tolerate books without a monitored edition: custom scripts, Goodreads shelves/owned books, webhook payloads, and duplicate-book file moves.
+
 Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
