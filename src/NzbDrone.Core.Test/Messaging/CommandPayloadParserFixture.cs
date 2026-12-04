@@ -10,6 +10,8 @@ namespace NzbDrone.Core.Test.Messaging
     public class CommandPayloadParserFixture : TestBase
     {
         [TestCase(@"{ ""name"": ""ManualImport"", ""body"": { ""files"": [], ""importMode"": 1 } }")]
+        [TestCase(@"{ ""name"": ""ManualImport"", ""Body"": { ""files"": [] } }")]
+        [TestCase(@"{ ""name"": ""ManualImport"", ""body"": { ""files"": [] }, }")]
         [TestCase(@"{ ""name"": ""ManualImport"", ""files"": [] }")]
         public void should_normalize_flat_and_resource_shapes(string body)
         {

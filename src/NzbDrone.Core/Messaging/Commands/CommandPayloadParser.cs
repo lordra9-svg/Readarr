@@ -1,3 +1,4 @@
+using System;
 using System.Text.Json;
 
 namespace NzbDrone.Core.Messaging.Commands
@@ -16,14 +17,22 @@ namespace NzbDrone.Core.Messaging.Commands
                 return body;
             }
 
-            using var json = JsonDocument.Parse(body);
+            using var json = JsonDocument.Parse(body, new JsonDocumentOptions
+            {
+                AllowTrailingCommas = true
+            });
             var element = json.RootElement;
 
-            if (element.ValueKind == JsonValueKind.Object &&
-                element.TryGetProperty("body", out var nestedBody) &&
-                nestedBody.ValueKind == JsonValueKind.Object)
+            if (element.ValueKind == JsonValueKind.Object)
             {
-                return nestedBody.GetRawText();
+                foreach (var property in element.EnumerateObject())
+                {
+                    if (string.Equals(property.Name, "body", StringComparison.OrdinalIgnoreCase) &&
+                        property.Value.ValueKind == JsonValueKind.Object)
+                    {
+                        return property.Value.GetRawText();
+                    }
+                }
             }
 
             return element.GetRawText();

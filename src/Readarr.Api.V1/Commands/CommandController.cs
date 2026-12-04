@@ -50,8 +50,13 @@ namespace Readarr.Api.V1.Commands
         }
 
         [RestPostById]
-        public ActionResult<CommandResource> StartCommand(CommandResource commandResource)
+        public ActionResult<CommandResource> StartCommand(CommandStartResource commandResource)
         {
+            if (string.IsNullOrWhiteSpace(commandResource.Name))
+            {
+                throw new BadRequestException("Command name is required.");
+            }
+
             var commandType =
                 _knownTypes.GetImplementations(typeof(Command))
                                .Single(c => c.Name.Replace("Command", "")
