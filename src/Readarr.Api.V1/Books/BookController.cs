@@ -20,7 +20,6 @@ using NzbDrone.Core.Validation.Paths;
 using NzbDrone.Http.REST.Attributes;
 using NzbDrone.SignalR;
 using Readarr.Http;
-using Readarr.Http.Extensions;
 
 namespace Readarr.Api.V1.Books
 {
@@ -78,7 +77,11 @@ namespace Readarr.Api.V1.Books
                 return GetBooksWithSpecificParameters(authorId, bookIds, titleSlug, includeAllAuthorBooks);
             }
 
-            if (paging != null)
+            if (paging != null &&
+                (paging.Page.HasValue ||
+                 paging.PageSize.HasValue ||
+                 paging.SortKey.IsNotNullOrWhiteSpace() ||
+                 paging.SortDirection.HasValue))
             {
                 return GetBooksWithPagination(paging);
             }
@@ -164,8 +167,17 @@ namespace Readarr.Api.V1.Books
         {
             var pagingResource = new PagingResource<BookResource>(paging);
             var pagingSpec = pagingResource.MapToPagingSpec<BookResource, Book>();
+            var page = _bookService.GetPaged(pagingSpec);
 
-            return pagingSpec.ApplyToPage(_bookService.GetPaged, book => MapToResource(new List<Book> { book }, false).First());
+            return new PagingResource<BookResource>
+            {
+                Page = page.Page,
+                PageSize = page.PageSize,
+                SortKey = page.SortKey,
+                SortDirection = page.SortDirection,
+                TotalRecords = page.TotalRecords,
+                Records = MapToResource(page.Records, false)
+            };
         }
 
         [HttpGet("{id:int}/overview")]
