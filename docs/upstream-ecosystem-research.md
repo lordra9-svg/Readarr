@@ -171,4 +171,7 @@ Sixteenth batch:
 Seventeenth batch:
 - Calibre 9.16 compatibility: send the format extension without a leading dot (avoids `_EPUB`), and poll `conversion/status` with POST (avoids HTTP 405) (bookshelf #198).
 
+Twentieth batch:
+- Queue "Ignore" now works for failed matches without an author/book, and the option is no longer greyed out for those items (bookshelf #124).
+
 Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
