@@ -228,7 +228,7 @@ namespace NzbDrone.Core.Books
 
         protected override SqlBuilder PagedBuilder() => new SqlBuilder(_database.DatabaseType)
               .Join<Book, AuthorMetadata>((l, r) => l.AuthorMetadataId == r.Id)
-              .Join<Book, Author>((l, r) => l.AuthorMetadataId == r.Id)
+              .Join<Book, Author>((l, r) => l.AuthorMetadataId == r.AuthorMetadataId)
               .Join<Book, Edition>((l, r) => l.Id == r.BookId && r.Monitored);
 
         protected override IEnumerable<Book> PagedQuery(SqlBuilder sql) =>
