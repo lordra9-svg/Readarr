@@ -32,6 +32,7 @@ namespace NzbDrone.Api.Test.Frontend
         }
 
         [TestCase("/MediaCoverProxy/hash/cover.webp")]
+        [TestCase("/MediaCoverProxy/hash/cover.jpeg.txt")]
         [TestCase("/MediaCoverProxy/hash/cover")]
         public void should_return_not_found_for_unsupported_extensions(string url)
         {
