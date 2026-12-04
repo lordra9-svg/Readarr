@@ -3,6 +3,7 @@ using FluentAssertions;
 using NUnit.Framework;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.ImportLists;
+using NzbDrone.Core.ImportLists.Exceptions;
 using NzbDrone.Core.ImportLists.Hardcover;
 using NzbDrone.Test.Common;
 
@@ -46,8 +47,20 @@ namespace NzbDrone.Core.Test.ImportListTests
             items.Should().HaveCount(2);
             items.Select(x => x.Book).Should().Contain(new[] { "Book One", "Book Two" });
             items.Select(x => x.Author).Should().Contain(new[] { "Author One", "Author Two" });
-            items.First(x => x.Book == "Book One").BookGoodreadsId.Should().Be("1");
-            items.First(x => x.Book == "Book Two").AuthorGoodreadsId.Should().Be("10");
+            items.Should().OnlyContain(x => x.BookGoodreadsId == null && x.AuthorGoodreadsId == null);
+        }
+
+        [Test]
+        public void should_throw_when_graphql_response_contains_errors()
+        {
+            const string json = @"{ ""errors"": [{ ""message"": ""query failed"" }], ""data"": null }";
+
+            var request = new HttpRequest("https://api.hardcover.app/v1/graphql");
+            var response = new HttpResponse(request, new HttpHeader { ContentType = "application/json" }, json);
+            var parser = new HardcoverImportParser();
+
+            parser.Invoking(p => p.ParseResponse(new ImportListResponse(new ImportListRequest(request), response)))
+                  .Should().Throw<ImportListException>();
         }
     }
 }

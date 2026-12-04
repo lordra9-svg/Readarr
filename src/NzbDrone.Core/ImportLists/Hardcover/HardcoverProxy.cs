@@ -3,6 +3,7 @@ using System.Linq;
 using System.Net;
 using FluentValidation.Results;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
@@ -50,6 +51,12 @@ namespace NzbDrone.Core.ImportLists.Hardcover
             }
 
             var payload = JsonConvert.DeserializeObject<HardcoverGraphQlResponse>(response.Content);
+
+            if (payload?.Errors is JArray errors && errors.Count > 0)
+            {
+                throw new HttpException(request, response, $"Hardcover GraphQL error: {errors.ToString(Formatting.None)}");
+            }
+
             var customLists = payload?.GetLists() ?? new List<HardcoverListResource>();
 
             foreach (var list in customLists)
@@ -150,6 +157,9 @@ namespace NzbDrone.Core.ImportLists.Hardcover
     {
         [JsonProperty("data")]
         public HardcoverGraphQlData Data { get; set; }
+
+        [JsonProperty("errors")]
+        public JToken Errors { get; set; }
 
         public List<HardcoverListResource> GetLists() =>
             Data?.Users?

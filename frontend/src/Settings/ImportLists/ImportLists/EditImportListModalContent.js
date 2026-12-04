@@ -62,7 +62,7 @@ function EditImportListModalContent(props) {
     authedOnce: false
   });
 
-  const isHardcover = props.item?.implementation === 'HardcoverImport';
+  const isHardcover = props.item?.implementation?.value === 'HardcoverImport';
 
   const onAuthenticatePress = () => {
     if (authState.isAuthenticating) {

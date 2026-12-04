@@ -34,6 +34,13 @@ namespace NzbDrone.Core.ImportLists.Hardcover
 
             var root = JsonConvert.DeserializeObject<JToken>(_importListResponse.Content);
 
+            if (root is JObject rootObject &&
+                rootObject["errors"] is JArray errors &&
+                errors.Count > 0)
+            {
+                throw new ImportListException(_importListResponse, "Hardcover API returned GraphQL errors: {0}", errors.ToString(Formatting.None));
+            }
+
             var dataToken = GetItemsToken(root);
             var tokenList = dataToken.ToList();
 
@@ -152,35 +159,17 @@ namespace NzbDrone.Core.ImportLists.Hardcover
                           ?? authorToken?.Value<string>("full_name");
             }
 
-            // Get Hardcover book ID
-            var bookId = entry.Value<string>("id") ?? entry.Value<int?>("id")?.ToString();
-
-            // Get author ID from contributions
-            string authorId = null;
-            var contribsToken = entry["contributions"];
-            if (contribsToken != null && contribsToken.Type == JTokenType.Array)
-            {
-                var firstContrib = contribsToken.Children().FirstOrDefault();
-                if (firstContrib != null)
-                {
-                    var authorToken = firstContrib["author"];
-                    authorId = authorToken?.Value<string>("id") ?? authorToken?.Value<int?>("id")?.ToString();
-                }
-            }
-
             if (title.IsNullOrWhiteSpace() && author.IsNullOrWhiteSpace())
             {
                 return null;
             }
 
-            Logger.Trace("Hardcover: Parsed '{0}' by '{1}' (bookId={2}, authorId={3})", title, author, bookId, authorId);
+            Logger.Trace("Hardcover: Parsed '{0}' by '{1}'", title, author);
 
             return new ImportListItemInfo
             {
                 Book = title,
-                Author = author,
-                AuthorGoodreadsId = authorId,
-                BookGoodreadsId = bookId
+                Author = author
             };
         }
 

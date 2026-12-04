@@ -11,7 +11,8 @@ namespace NzbDrone.Core.ImportLists.Hardcover
     {
         public HardcoverImportSettingsValidator()
         {
-            RuleFor(c => c.BaseUrl).ValidRootUrl();
+            RuleFor(c => c.BaseUrl).Must(url => Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
+                .WithMessage("Hardcover requires an HTTPS base URL because the API key is sent with every request.");
             RuleFor(c => c.User).NotEmpty();
             RuleFor(c => c.ApiKey).NotEmpty();
             RuleFor(c => c.ListIds).NotEmpty();
@@ -35,7 +36,7 @@ namespace NzbDrone.Core.ImportLists.Hardcover
         public string ApiKey { get; set; }
         [FieldDefinition(2, Label = "Username", Privacy = PrivacyLevel.UserName, HelpText = "Username for the Owner of the list you want to add")]
         public string User { get; set; }
-        [FieldDefinition(3, Type = FieldType.Select, SelectOptionsProviderAction = "getLists", Label = "Lists", HelpText = "Choose lists or reading statuses from the selected Hardcover account to sync")]
+        [FieldDefinition(3, Type = FieldType.Select, Label = "Lists", HelpText = "Authenticate, then choose a list or reading status from the selected Hardcover account to sync")]
         public IEnumerable<string> ListIds { get; set; }
 
         public string ListId => ListIds?.FirstOrDefault();
