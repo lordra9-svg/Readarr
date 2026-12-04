@@ -171,4 +171,7 @@ Sixteenth batch:
 Seventeenth batch:
 - Calibre 9.16 compatibility: send the format extension without a leading dot (avoids `_EPUB`), and poll `conversion/status` with POST (avoids HTTP 405) (bookshelf #198).
 
-Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
+Twenty-third batch:
+- Backend book paging: `GET /book?page=&pageSize=&sortKey=&sortDirection=` returns a `PagingResource` with authors and monitored editions; legacy query shapes still return the old list (Faustvii).
+
+Remaining: frontend infinite scroll, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
