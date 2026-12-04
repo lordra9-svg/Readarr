@@ -19,3 +19,13 @@
 
   margin-bottom: 30px;
 }
+
+.hardcoverAuthButtons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.authSuccess {
+  color: var(--successColor);
+}
