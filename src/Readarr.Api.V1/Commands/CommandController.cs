@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Composition;
 using NzbDrone.Common.Serializer;
@@ -56,6 +57,9 @@ namespace Readarr.Api.V1.Commands
                                .Single(c => c.Name.Replace("Command", "")
                                              .Equals(commandResource.Name, StringComparison.InvariantCultureIgnoreCase));
 
+            // Model binding consumes the request body; make it seekable again so the
+            // raw payload can be deserialized into the concrete command type.
+            Request.EnableBuffering();
             Request.Body.Seek(0, SeekOrigin.Begin);
             using var reader = new StreamReader(Request.Body);
             var body = reader.ReadToEnd();
@@ -63,7 +67,9 @@ namespace Readarr.Api.V1.Commands
                 ? CommandPriority.High
                 : CommandPriority.Normal;
 
-            dynamic command = STJson.Deserialize(body, commandType);
+            // Accept both the flat API shape ({ "name": "...", "files": [...] })
+            // and the resource shape ({ "name": "...", "body": { "files": [...] } }).
+            dynamic command = STJson.Deserialize(CommandPayloadParser.Normalize(body), commandType);
 
             command.Trigger = CommandTrigger.Manual;
             command.SuppressMessages = !command.SendUpdatesToClient;
