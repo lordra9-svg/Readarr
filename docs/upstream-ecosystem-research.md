@@ -171,4 +171,7 @@ Sixteenth batch:
 Seventeenth batch:
 - Calibre 9.16 compatibility: send the format extension without a leading dot (avoids `_EPUB`), and poll `conversion/status` with POST (avoids HTTP 405) (bookshelf #198).
 
-Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
+Eighteenth batch:
+- Hardcover import list: syncs custom lists and reading statuses from a Hardcover username using a personal API key (bookshelf #77/#171).
+
+Remaining easy/medium ports: frontend infinite scroll, Hardcover auth/list-picker UI polish, update-provider review. Larger matching/media changes stay queued.
