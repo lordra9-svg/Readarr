@@ -591,6 +591,22 @@ namespace NzbDrone.Core.Parser
             return (book, string.Empty);
         }
 
+        private static readonly Regex SeriesSuffixRegex = new Regex(@"(?:\s*,\s*|\s+)(?:book|volume|vol\.?)\s+\d+(?:\s+of\s+\d+)?\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // Audible-style edition titles end with a series marker that indexers do not use in
+        // release names, e.g. "Harry Potter and the Sorcerer's Stone, Book 1".
+        public static string RemoveSeriesSuffix(this string title)
+        {
+            if (title.IsNullOrWhiteSpace())
+            {
+                return title;
+            }
+
+            var stripped = SeriesSuffixRegex.Replace(title, string.Empty).Trim();
+
+            return stripped.IsNullOrWhiteSpace() ? title : stripped;
+        }
+
         public static string CleanAuthorName(this string name)
         {
             if (name.IsNullOrWhiteSpace())
