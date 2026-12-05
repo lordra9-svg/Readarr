@@ -31,7 +31,7 @@ namespace NzbDrone.Core.MediaCover
 
         public string RegisterUrl(string url)
         {
-            if (url.IsNullOrWhiteSpace())
+            if (url.IsNullOrWhiteSpace() || url.Equals("null", StringComparison.OrdinalIgnoreCase))
             {
                 return null;
             }

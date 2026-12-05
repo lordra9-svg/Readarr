@@ -171,4 +171,10 @@ Sixteenth batch:
 Seventeenth batch:
 - Calibre 9.16 compatibility: send the format extension without a leading dot (avoids `_EPUB`), and poll `conversion/status` with POST (avoids HTTP 405) (bookshelf #198).
 
+Eighteenth batch:
+- ManualImport command payloads now accept both flat and resource-wrapped (`body`) JSON, rewind the request body safely with `EnableBuffering`, and tolerate a null file list (bookshelf #199).
+
+Nineteenth batch:
+- MediaCoverProxy accepts `.jpeg` and is case-insensitive for image extensions, and ignores literal `"null"` image URLs (bookshelf #197).
+
 Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
