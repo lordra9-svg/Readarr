@@ -92,6 +92,19 @@ namespace NzbDrone.Core.Test.ParserTests
             QualityParser.ParseQuality(title).QualityDetectionSource.Should().Be(QualityDetectionSource.Name);
         }
 
+        [TestCase("Author - Book Title.mka")]
+        [TestCase("Author - Book Title MKA")]
+        public void should_parse_matroska_audio_as_audiobook(string title)
+        {
+            QualityParser.ParseQuality(title).Quality.Should().Be(Quality.M4B);
+        }
+
+        [Test]
+        public void should_parse_mka_codec()
+        {
+            QualityParser.ParseCodec("MKA", null).Should().Be(Codec.AAC);
+        }
+
         [Test]
         public void should_parse_null_quality_description_as_unknown()
         {
