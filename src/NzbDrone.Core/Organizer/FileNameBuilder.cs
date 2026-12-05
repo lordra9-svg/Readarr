@@ -37,6 +37,9 @@ namespace NzbDrone.Core.Organizer
         private static readonly Regex TitleRegex = new Regex(@"(?<escaped>\{\{|\}\})|\{(?<prefix>[- ._\[(]*)(?<token>(?:[a-z0-9]+)(?:(?<separator>[- ._]+)(?:[a-z0-9]+))?)(?::(?<customFormat>[a-z0-9]+))?(?<suffix>[- ._)\]]*)\}",
                                                              RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+        private static readonly Regex LeadingIntegerRegex = new Regex(@"^\s*(?<number>\d+)(?<rest>.*)$",
+                                                                      RegexOptions.Compiled | RegexOptions.Singleline);
+
         public static readonly Regex PartRegex = new Regex(@"\{(?<prefix>[^{]*?)(?<token1>PartNumber|PartCount)(?::(?<customFormat1>[a-z0-9]+))?(?<separator>.*(?=PartNumber|PartCount))?((?<token2>PartNumber|PartCount)(?::(?<customFormat2>[a-z0-9]+))?)?(?<suffix>[^}]*)\}",
                                                             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
@@ -286,7 +289,7 @@ namespace NzbDrone.Core.Organizer
                 var seriesTitle = primarySeries.Series?.Value?.Title + (primarySeries.Position.IsNotNullOrWhiteSpace() ? $" #{primarySeries.Position}" : string.Empty);
 
                 tokenHandlers["{Book Series}"] = m => primarySeries.Series.Value.Title;
-                tokenHandlers["{Book SeriesPosition}"] = m => primarySeries.Position;
+                tokenHandlers["{Book SeriesPosition}"] = m => FormatSeriesPositionToken(primarySeries.Position, m.CustomFormat);
                 tokenHandlers["{Book SeriesTitle}"] = m => seriesTitle;
             }
 
@@ -481,6 +484,33 @@ namespace NzbDrone.Core.Organizer
             }
 
             return replacementText;
+        }
+
+        // SeriesPosition is free text ("3", "2.5", "2, Part 1", "1-3"), so only the leading
+        // integer is formatted and the remainder is kept as-is: ":00" turns "2.5" into "02.5"
+        // and "1-3" into "01-3".
+        private static string FormatSeriesPositionToken(string position, string customFormat)
+        {
+            if (position.IsNullOrWhiteSpace() || customFormat.IsNullOrWhiteSpace())
+            {
+                return position;
+            }
+
+            var match = LeadingIntegerRegex.Match(position);
+
+            if (!match.Success || !long.TryParse(match.Groups["number"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var number))
+            {
+                return position;
+            }
+
+            try
+            {
+                return number.ToString(customFormat, CultureInfo.InvariantCulture) + match.Groups["rest"].Value;
+            }
+            catch (FormatException)
+            {
+                return position;
+            }
         }
 
         private string ReplacePartTokens(string pattern, Dictionary<string, Func<TokenMatch, string>> tokenHandlers, NamingConfig namingConfig)
