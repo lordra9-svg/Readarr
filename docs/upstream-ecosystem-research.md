@@ -185,3 +185,7 @@ Twenty-second batch:
 - Search-criteria parsing falls back to any edition when a book has no monitored edition, instead of throwing `Sequence contains no matching element`.
 
 Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
+Twenty-third batch:
+- Backend book paging: `GET /book?page=&pageSize=&sortKey=&sortDirection=` returns a `PagingResource` with authors and monitored editions; legacy query shapes still return the old list (Faustvii).
+
+Remaining: frontend infinite scroll, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
