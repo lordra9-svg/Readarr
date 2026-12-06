@@ -189,3 +189,6 @@ Twenty-third batch:
 - Backend book paging: `GET /book?page=&pageSize=&sortKey=&sortDirection=` returns a `PagingResource` with authors and monitored editions; legacy query shapes still return the old list (Faustvii).
 
 Remaining: frontend infinite scroll, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
+- Hardcover import list: syncs custom lists and reading statuses from a Hardcover username using a personal API key, with an in-modal Authenticate button and list picker (bookshelf #77/#171).
+
+Remaining easy/medium ports: frontend infinite scroll, update-provider review. Larger matching/media changes stay queued.
