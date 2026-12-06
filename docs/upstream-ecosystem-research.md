@@ -171,7 +171,26 @@ Sixteenth batch:
 Seventeenth batch:
 - Calibre 9.16 compatibility: send the format extension without a leading dot (avoids `_EPUB`), and poll `conversion/status` with POST (avoids HTTP 405) (bookshelf #198).
 
+Eighteenth batch:
+- ManualImport command payloads now accept both flat and resource-wrapped (`body`) JSON, rewind the request body safely with `EnableBuffering`, and tolerate a null file list (bookshelf #199).
+
+Nineteenth batch:
+- MediaCoverProxy accepts `.jpeg` and is case-insensitive for image extensions, and ignores literal `"null"` image URLs (bookshelf #197).
+
+Twentieth batch:
+- Queue "Ignore" now works for failed matches without an author/book, and the option is no longer greyed out for those items (bookshelf #124).
+Twenty-first batch:
+- Root-folder health check loads the root-folder list once instead of querying it per author (Faustvii).
+Twenty-second batch:
+- Search-criteria parsing falls back to any edition when a book has no monitored edition, instead of throwing `Sequence contains no matching element`.
 Nineteenth batch:
 - Notification and merge paths tolerate books without a monitored edition: custom scripts, Goodreads shelves/owned books, webhook payloads, and duplicate-book file moves.
 
 Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
+Twenty-third batch:
+- Backend book paging: `GET /book?page=&pageSize=&sortKey=&sortDirection=` returns a `PagingResource` with authors and monitored editions; legacy query shapes still return the old list (Faustvii).
+
+Remaining: frontend infinite scroll, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
+- Hardcover import list: syncs custom lists and reading statuses from a Hardcover username using a personal API key, with an in-modal Authenticate button and list picker (bookshelf #77/#171).
+
+Remaining easy/medium ports: frontend infinite scroll, update-provider review. Larger matching/media changes stay queued.
