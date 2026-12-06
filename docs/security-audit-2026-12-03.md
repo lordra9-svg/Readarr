@@ -37,6 +37,11 @@ A full-history scan (`gitleaks detect --config .gitleaks.toml`, all 10,752 commi
 
 Scans of the current tree (`--no-git`), all commits since 2024-01-01, and all commits since 2026-11-01 report **no leaks**. History was not rewritten; the ancient values are assumed revoked or obsolete. Residual risk: those strings remain in git history if the repository is public.
 
+### Dependency deprecations (2026-12-04)
+- `Sentry` upgraded **4.0.2 → 4.8.1**; symbol upload is now enabled only when `SentryAuthToken` is set, so local/CI Release builds do not require Sentry credentials.
+- `RestSharp.Serializers.SystemTextJson` remains a **test-only** legacy package (used by `NzbDrone.Integration.Test`). Removing it requires a RestSharp major-version migration; it has no known vulnerabilities and is not shipped.
+- `dotnet list package --deprecated` now reports no deprecated packages outside that test-only serializer.
+
 ### GitHub settings
 - Secret scanning: **enabled**
 - Secret scanning push protection: **enabled**
