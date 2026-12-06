@@ -22,6 +22,7 @@ import Popover from 'Components/Tooltip/Popover';
 import { icons, inputTypes, kinds, tooltipPositions } from 'Helpers/Props';
 import AdvancedSettingsButton from 'Settings/AdvancedSettingsButton';
 import formatShortTimeSpan from 'Utilities/Date/formatShortTimeSpan';
+import requestAction from 'Utilities/requestAction';
 import translate from 'Utilities/String/translate';
 import styles from './EditImportListModalContent.css';
 
@@ -53,6 +54,58 @@ function EditImportListModalContent(props) {
     { key: 'specificBook', value: 'Specific Book' },
     { key: 'entireAuthor', value: 'All Author Books' }
   ];
+
+  const [authState, setAuthState] = React.useState({
+    isAuthenticating: false,
+    authError: null,
+    listOptions: null,
+    authedOnce: false
+  });
+
+  const isHardcover = props.item?.implementation?.value === 'HardcoverImport';
+
+  const onAuthenticatePress = () => {
+    if (authState.isAuthenticating) {
+      return;
+    }
+
+    setAuthState((prev) => ({
+      ...prev,
+      isAuthenticating: true,
+      authError: null
+    }));
+
+    requestAction({
+      provider: 'importlist',
+      action: 'auth',
+      providerData: props.item
+    }).then((response) => {
+      const { success, options, error: responseError } = response;
+
+      if (success) {
+        setAuthState({
+          isAuthenticating: false,
+          authError: null,
+          listOptions: options,
+          authedOnce: true
+        });
+      } else {
+        setAuthState({
+          isAuthenticating: false,
+          authError: responseError || 'Unable to authenticate',
+          listOptions: null,
+          authedOnce: false
+        });
+      }
+    }).catch((err) => {
+      setAuthState({
+        isAuthenticating: false,
+        authError: err?.message || 'Unable to authenticate',
+        listOptions: null,
+        authedOnce: false
+      });
+    });
+  };
 
   const {
     advancedSettings,
@@ -302,15 +355,47 @@ function EditImportListModalContent(props) {
                 !!fields && !!fields.length &&
                   <FieldSet legend={translate('ImportListSpecificSettings')} >
                     {
+                      isHardcover &&
+                        <FormGroup>
+                          <FormLabel>{translate('APIKey')}</FormLabel>
+
+                          <div className={styles.hardcoverAuthButtons}>
+                            <SpinnerErrorButton
+                              isSpinning={authState.isAuthenticating}
+                              error={authState.authError ? { message: authState.authError } : null}
+                              kind={kinds.DEFAULT}
+                              onPress={onAuthenticatePress}
+                            >
+                              Authenticate
+                            </SpinnerErrorButton>
+
+                            {
+                              authState.authedOnce && !authState.authError &&
+                                <span className={styles.authSuccess}>Authenticated</span>
+                            }
+                          </div>
+                        </FormGroup>
+                    }
+
+                    {
                       fields.map((field) => {
+                        const isListField = field.name === 'listIds';
+                        const safeField = {
+                          ...field,
+                          value: field.value ?? ''
+                        };
+
                         return (
                           <ProviderFieldFormGroup
-                            key={field.name}
+                            key={safeField.name}
                             advancedSettings={advancedSettings}
                             provider="importList"
                             providerData={item}
                             section="settings.importLists"
-                            {...field}
+                            selectOptions={isListField && authState.listOptions ? authState.listOptions : safeField.selectOptions}
+                            pending={isListField ? (authState.isAuthenticating || safeField.pending) : safeField.pending}
+                            disabled={isListField && !authState.authedOnce}
+                            {...safeField}
                             onChange={onFieldChange}
                           />
                         );
