@@ -1,8 +1,10 @@
 name: Build
 
 on:
+  # Pull requests already build their branch. Running on push for maintenance/**
+  # duplicated every PR update and pushed the fork over GitHub's Actions usage limit.
   push:
-    branches: [develop, maintenance/**]
+    branches: [develop]
   pull_request:
     branches: [develop]
   workflow_dispatch:
