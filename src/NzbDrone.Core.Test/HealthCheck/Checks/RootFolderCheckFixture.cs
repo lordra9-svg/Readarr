@@ -44,7 +44,11 @@ namespace NzbDrone.Core.Test.HealthCheck.Checks
                 .Returns(importList);
 
             Mocker.GetMock<IRootFolderService>()
-                  .Setup(s => s.GetBestRootFolderPath(It.IsAny<string>()))
+                  .Setup(s => s.All())
+                  .Returns(new List<RootFolder>());
+
+            Mocker.GetMock<IRootFolderService>()
+                  .Setup(s => s.GetBestRootFolderPath(It.IsAny<string>(), It.IsAny<List<RootFolder>>()))
                   .Returns(rootFolderPath);
 
             Mocker.GetMock<IDiskProvider>()
@@ -72,6 +76,9 @@ namespace NzbDrone.Core.Test.HealthCheck.Checks
             GivenMissingRootFolder(@"C:\Books".AsOsAgnostic());
 
             Subject.Check().ShouldBeError();
+
+            Mocker.GetMock<IRootFolderService>()
+                  .Verify(s => s.All(), Times.Once());
         }
 
         [Test]
