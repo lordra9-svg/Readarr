@@ -171,6 +171,16 @@ Sixteenth batch:
 Seventeenth batch:
 - Calibre 9.16 compatibility: send the format extension without a leading dot (avoids `_EPUB`), and poll `conversion/status` with POST (avoids HTTP 405) (bookshelf #198).
 
+Eighteenth batch:
+- ManualImport command payloads now accept both flat and resource-wrapped (`body`) JSON, rewind the request body safely with `EnableBuffering`, and tolerate a null file list (bookshelf #199).
+
+Nineteenth batch:
+- MediaCoverProxy accepts `.jpeg` and is case-insensitive for image extensions, and ignores literal `"null"` image URLs (bookshelf #197).
+
+Twentieth batch:
+- Queue "Ignore" now works for failed matches without an author/book, and the option is no longer greyed out for those items (bookshelf #124).
+Twenty-first batch:
+- Root-folder health check loads the root-folder list once instead of querying it per author (Faustvii).
 Twenty-second batch:
 - Search-criteria parsing falls back to any edition when a book has no monitored edition, instead of throwing `Sequence contains no matching element`.
 
