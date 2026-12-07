@@ -87,6 +87,12 @@ namespace NzbDrone.Console
 
             Logger.Info("Exiting main.");
 
+            if (AppLifetime.RestartFailureExitCode != 0)
+            {
+                LogManager.Shutdown();
+                Environment.Exit(AppLifetime.RestartFailureExitCode);
+            }
+
             Exit(ExitCodes.Normal, startupArgs);
         }
 
