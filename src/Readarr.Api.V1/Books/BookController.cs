@@ -66,37 +66,31 @@ namespace Readarr.Api.V1.Books
         }
 
         [HttpGet]
-        public List<BookResource> GetBooks([FromQuery]int? authorId,
-            [FromQuery]List<int> bookIds,
-            [FromQuery]string titleSlug,
-            [FromQuery]bool includeAllAuthorBooks = false)
+        public object GetBooks([FromQuery] int? authorId,
+            [FromQuery] List<int> bookIds,
+            [FromQuery] string titleSlug,
+            [FromQuery] bool includeAllAuthorBooks = false,
+            [FromQuery] PagingRequestResource paging = null)
         {
-            if (!authorId.HasValue && !bookIds.Any() && titleSlug.IsNullOrWhiteSpace())
+            if (authorId.HasValue || bookIds.Any() || titleSlug.IsNotNullOrWhiteSpace())
             {
-                var editionTask = Task.Run(() => _editionService.GetAllMonitoredEditions());
-                var metadataTask = Task.Run(() => _authorService.GetAllAuthors());
-                var books = _bookService.GetAllBooks();
-
-                var editions = editionTask.GetAwaiter().GetResult().GroupBy(x => x.BookId).ToDictionary(x => x.Key, y => y.ToList());
-
-                var authors = metadataTask.GetAwaiter().GetResult().ToDictionary(x => x.AuthorMetadataId);
-
-                foreach (var book in books)
-                {
-                    book.Author = authors[book.AuthorMetadataId];
-                    if (editions.TryGetValue(book.Id, out var bookEditions))
-                    {
-                        book.Editions = bookEditions;
-                    }
-                    else
-                    {
-                        book.Editions = new List<Edition>();
-                    }
-                }
-
-                return MapToResource(books, false);
+                return GetBooksWithSpecificParameters(authorId, bookIds, titleSlug, includeAllAuthorBooks);
             }
 
+            if (paging != null &&
+                (paging.Page.HasValue ||
+                 paging.PageSize.HasValue ||
+                 paging.SortKey.IsNotNullOrWhiteSpace() ||
+                 paging.SortDirection.HasValue))
+            {
+                return GetBooksWithPagination(paging);
+            }
+
+            return GetBooksFallback();
+        }
+
+        private List<BookResource> GetBooksWithSpecificParameters(int? authorId, List<int> bookIds, string titleSlug, bool includeAllAuthorBooks)
+        {
             if (authorId.HasValue)
             {
                 var books = _bookService.GetBooksByAuthor(authorId.Value);
@@ -142,6 +136,48 @@ namespace Readarr.Api.V1.Books
             }
 
             return MapToResource(_bookService.GetBooks(bookIds), false);
+        }
+
+        private List<BookResource> GetBooksFallback()
+        {
+            var editionTask = Task.Run(() => _editionService.GetAllMonitoredEditions());
+            var metadataTask = Task.Run(() => _authorService.GetAllAuthors());
+            var books = _bookService.GetAllBooks();
+
+            var editions = editionTask.GetAwaiter().GetResult().GroupBy(x => x.BookId).ToDictionary(x => x.Key, y => y.ToList());
+            var authors = metadataTask.GetAwaiter().GetResult().ToDictionary(x => x.AuthorMetadataId);
+
+            foreach (var book in books)
+            {
+                book.Author = authors[book.AuthorMetadataId];
+                if (editions.TryGetValue(book.Id, out var bookEditions))
+                {
+                    book.Editions = bookEditions;
+                }
+                else
+                {
+                    book.Editions = new List<Edition>();
+                }
+            }
+
+            return MapToResource(books, false);
+        }
+
+        private PagingResource<BookResource> GetBooksWithPagination(PagingRequestResource paging)
+        {
+            var pagingResource = new PagingResource<BookResource>(paging);
+            var pagingSpec = pagingResource.MapToPagingSpec<BookResource, Book>();
+            var page = _bookService.GetPaged(pagingSpec);
+
+            return new PagingResource<BookResource>
+            {
+                Page = page.Page,
+                PageSize = page.PageSize,
+                SortKey = page.SortKey,
+                SortDirection = page.SortDirection,
+                TotalRecords = page.TotalRecords,
+                Records = MapToResource(page.Records, false)
+            };
         }
 
         [HttpGet("{id:int}/overview")]

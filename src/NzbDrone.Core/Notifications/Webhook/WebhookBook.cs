@@ -16,7 +16,12 @@ namespace NzbDrone.Core.Notifications.Webhook
             GoodreadsId = book.ForeignBookId;
             Title = book.Title;
             ReleaseDate = book.ReleaseDate;
-            Edition = new WebhookBookEdition(book.Editions.Value.Single(e => e.Monitored));
+            var edition = book.Editions.Value.FirstOrDefault(e => e.Monitored);
+
+            if (edition != null)
+            {
+                Edition = new WebhookBookEdition(edition);
+            }
         }
 
         public int Id { get; set; }
