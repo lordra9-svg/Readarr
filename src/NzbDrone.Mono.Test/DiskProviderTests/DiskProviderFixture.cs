@@ -163,6 +163,28 @@ namespace NzbDrone.Mono.Test.DiskProviderTests
             mounts.Select(d => d.RootDirectory).Should().NotContain(rootDir);
         }
 
+        [Test]
+        public void should_prefer_the_filesystem_mounted_over_an_existing_mount_point()
+        {
+            var rootDir = "/mnt/overmounted";
+
+            var underlying = new Mock<IMount>();
+            underlying.SetupGet(m => m.RootDirectory).Returns(rootDir);
+            underlying.SetupGet(m => m.DriveType).Returns(DriveType.Fixed);
+
+            var overmounted = new Mock<IMount>();
+            overmounted.SetupGet(m => m.RootDirectory).Returns(rootDir);
+            overmounted.SetupGet(m => m.DriveType).Returns(DriveType.Network);
+
+            Mocker.GetMock<IProcMountProvider>()
+                  .Setup(v => v.GetMounts())
+                  .Returns(new List<IMount> { underlying.Object, overmounted.Object });
+
+            var mount = Subject.GetMounts().Single(m => m.RootDirectory == rootDir);
+
+            mount.DriveType.Should().Be(DriveType.Network);
+        }
+
         [TestCase("/snap/blaat")]
         [TestCase("/var/lib/docker/zfs-storage-mount")]
         public void should_return_special_mount_when_queried(string rootDir)

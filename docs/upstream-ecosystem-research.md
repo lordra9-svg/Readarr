@@ -171,4 +171,99 @@ Sixteenth batch:
 Seventeenth batch:
 - Calibre 9.16 compatibility: send the format extension without a leading dot (avoids `_EPUB`), and poll `conversion/status` with POST (avoids HTTP 405) (bookshelf #198).
 
+Eighteenth batch:
+- ManualImport command payloads now accept both flat and resource-wrapped (`body`) JSON, rewind the request body safely with `EnableBuffering`, and tolerate a null file list (bookshelf #199).
+
+Nineteenth batch:
+- MediaCoverProxy accepts `.jpeg` and is case-insensitive for image extensions, and ignores literal `"null"` image URLs (bookshelf #197).
+
+Twentieth batch:
+- Queue "Ignore" now works for failed matches without an author/book, and the option is no longer greyed out for those items (bookshelf #124).
+Twenty-first batch:
+- Root-folder health check loads the root-folder list once instead of querying it per author (Faustvii).
+Twenty-second batch:
+- Search-criteria parsing falls back to any edition when a book has no monitored edition, instead of throwing `Sequence contains no matching element`.
+Nineteenth batch:
+- Notification and merge paths tolerate books without a monitored edition: custom scripts, Goodreads shelves/owned books, webhook payloads, and duplicate-book file moves.
+
 Remaining easy/medium ports: paged book endpoint, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
+Twenty-third batch:
+- Backend book paging: `GET /book?page=&pageSize=&sortKey=&sortDirection=` returns a `PagingResource` with authors and monitored editions; legacy query shapes still return the old list (Faustvii).
+
+Remaining: frontend infinite scroll, Hardcover import lists, update-provider review. Larger matching/media changes stay queued.
+- Hardcover import list: syncs custom lists and reading statuses from a Hardcover username using a personal API key, with an in-modal Authenticate button and list picker (bookshelf #77/#171).
+
+Remaining easy/medium ports: frontend infinite scroll, update-provider review. Larger matching/media changes stay queued.
+
+## Feature parity matrix (2026-12-04)
+
+Status is relative to this fork. "PR" means code is built and locally verified but still awaiting merge.
+
+### rreading-glasses
+| Feature | Status |
+|---|---|
+| Drop-in metadata replacement | Done — default `api.bookinfo.pro`, `METADATA_URL` override (#17, #21) |
+| Search through the metadata provider | Done (#21) |
+| Goodreads/Hardcover backends | Goodreads path done; Hardcover import list added (#40); the metadata service itself is external |
+
+### pennydreadful/bookshelf
+| Feature / fix | Status |
+|---|---|
+| qBittorrent 5.2 login and API-key auth | Done (#16) |
+| qBittorrent existing-torrent 409 | Done (#30) |
+| AudioTag null-safe date diff | Done (#16) |
+| EPUB Goodreads ID and identifier prefixes | Done (#16, #19) |
+| Hardcover import lists (lists + reading statuses + auth UI) | Done (#40) |
+| Goodreads series pagination | Done (#20) |
+| Improved matching, series-aware titles, identifier penalties | Done (#18) |
+| Release-title custom format fix | Done (#31) |
+| Configurable minimum import match | Done (#27) |
+| Language alias canonicalisation | Done (#29) |
+| Preferred edition and edition retention | Done (#25) |
+| BookFiles propagation into metadata matches | Done (#25) |
+| Scheduled rescan of unmatched files | Done (#25) |
+| Postgres version parsing | Done (#25) |
+| Cover URL, jpeg proxy and monitored-edition safety | Done (#20, #35) |
+| Connection-string logging and null safety batch | Done (#17, #19, #22, #23, #41) |
+| Native MyAnonaMouse | Deferred — requires the large indexer-capabilities/category port (~2k lines) |
+| Search-ordering/caching changes | Not ported — changes are specific to bookshelf's provider/caching stack |
+
+### Faustvii/Readarr
+| Feature / fix | Status |
+|---|---|
+| rreading-glasses default and search | Done (#21) |
+| Paged book API | Done (#39) |
+| Frontend infinite scroll | Deferred — needs server-side collection refactor of Bookshelf/Book Index selectors |
+| Fuzzy/author/series-aware matching | Done (#18) |
+| ASIN/EPUB identifier handling | Done (#16, #26) |
+| OpenTelemetry | Deferred — observability infrastructure, not a correctness fix |
+| GitHub-release update provider | Deferred — this fork has no release workflow/assets; Octokit provider would always report no updates |
+| qBittorrent auth fixes | Done (#16, #30) |
+| Postgres/Book endpoint count fixes | Not applicable — this fork does not use the `GetAllBooksWithRelatedData` query |
+| Author-file table column cleanup | Not ported — current table already uses the correct column visibility |
+
+### Chaptarr
+| Feature | Status |
+|---|---|
+| Dual ebook + audiobook libraries | Deferred — data-model and UI redesign |
+| Narrator-aware metadata | Deferred — schema, matching and UI changes |
+| Multi-edition support | Partial — editions and best-edition selection exist (#25); narrator/multi-format UI deferred |
+| Cross-author series management | Partial — series links and series-aware matching exist (#18); cross-author series page deferred |
+| MP3 → chaptered M4B | Deferred — external m4b-tool integration and job pipeline |
+| Modular metadata/consensus pipeline | Deferred — provider abstraction redesign |
+| Audiobookshelf sidecars | Deferred — separate integration |
+| Readarr API compatibility | Not applicable — this fork is Readarr |
+
+### Audiobookshelf / Shelfarr / RapidSeedbox roundup
+These are separate products (playback server, request manager, and an alternatives article). Their playback, multi-user, request, 2FA/OIDC and notification features are not Readarr fork features and are not ported here.
+
+## Remaining work summary
+
+The only unimplemented fork features are redesign-sized or depend on external infrastructure:
+- Native MyAnonaMouse indexer
+- Frontend infinite scroll over the paged book API
+- OpenTelemetry
+- GitHub-release update provider (needs a release pipeline)
+- Chaptarr dual-media/narrator/M4B/metadata-pipeline work
+
+Everything else from the six sources is implemented in a PR or explicitly marked not applicable.

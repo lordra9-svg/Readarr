@@ -40,6 +40,7 @@ namespace NzbDrone.Core.Books
         void DeleteMany(List<Book> books);
         void SetAddOptions(IEnumerable<Book> books);
         List<Book> GetAuthorBooksWithFiles(Author author);
+        PagingSpec<Book> GetPaged(PagingSpec<Book> pagingSpec);
     }
 
     public class BookService : IBookService,
@@ -245,6 +246,11 @@ namespace NzbDrone.Core.Books
         public List<Book> GetAuthorBooksWithFiles(Author author)
         {
             return _bookRepository.GetAuthorBooksWithFiles(author);
+        }
+
+        public PagingSpec<Book> GetPaged(PagingSpec<Book> pagingSpec)
+        {
+            return _bookRepository.GetPaged(pagingSpec);
         }
 
         public void InsertMany(List<Book> books)
