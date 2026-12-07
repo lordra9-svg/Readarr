@@ -19,7 +19,14 @@ namespace NzbDrone.Core.Notifications.Goodreads
 
         public override void OnReleaseImport(BookDownloadMessage message)
         {
-            var bookId = message.Book.Editions.Value.Single(x => x.Monitored).ForeignEditionId;
+            var bookId = message.Book.Editions.Value.FirstOrDefault(x => x.Monitored)?.ForeignEditionId;
+
+            if (bookId.IsNullOrWhiteSpace())
+            {
+                _logger.Debug("Unable to add {0} to Goodreads owned books: no monitored edition", message.Book);
+                return;
+            }
+
             AddOwnedBook(bookId);
         }
 

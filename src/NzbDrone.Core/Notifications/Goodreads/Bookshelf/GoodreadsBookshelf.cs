@@ -36,7 +36,14 @@ namespace NzbDrone.Core.Notifications.Goodreads
                 }
             }
 
-            var bookId = importedBook.Editions.Value.Single(x => x.Monitored).ForeignEditionId;
+            var bookId = importedBook.Editions.Value.FirstOrDefault(x => x.Monitored)?.ForeignEditionId;
+
+            if (bookId.IsNullOrWhiteSpace())
+            {
+                _logger.Debug("Unable to add {0} to Goodreads shelves: no monitored edition", importedBook);
+                return;
+            }
+
             AddToShelves(bookId, Settings.AddIds);
         }
 
