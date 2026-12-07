@@ -28,6 +28,8 @@ namespace NzbDrone.Host
         private readonly Logger _logger;
         private readonly IOsInfo _osInfo;
 
+        public static int RestartFailureExitCode { get; private set; }
+
         public AppLifetime(IHostApplicationLifetime appLifetime,
             IConfigFileProvider configFileProvider,
             IRuntimeInfo runtimeInfo,
@@ -94,7 +96,8 @@ namespace NzbDrone.Host
 
                     // Only returns when the replacement could not be started.
                     var error = ProcessReplacement.Replace(argv);
-                    Console.WriteLine("Could not start Readarr again in place (error {0}); exiting so the container restart policy can start it.", error);
+                    RestartFailureExitCode = NormalizeRestartFailureExitCode(error);
+                    Console.WriteLine("Could not start Readarr again in place (error {0}); exiting with status {1} so the container restart policy can start it.", error, RestartFailureExitCode);
                     return;
                 }
 
@@ -103,6 +106,11 @@ namespace NzbDrone.Host
                 _logger.Info("Attempting restart with arguments: {0}", restartArgs);
                 _processProvider.SpawnNewProcess(path, restartArgs);
             }
+        }
+
+        public static int NormalizeRestartFailureExitCode(int error)
+        {
+            return error > 0 ? error : 1;
         }
 
         public static bool ShouldReplaceProcess(bool isDocker, int processId)

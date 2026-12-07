@@ -72,6 +72,14 @@ namespace NzbDrone.Host.Test
             Assert.That(argv, Is.EqualTo(new[] { "/app/Readarr", "/nobrowser", "/restart" }));
         }
 
+        [TestCase(-1, 1)]
+        [TestCase(0, 1)]
+        [TestCase(13, 13)]
+        public void a_failed_restart_should_produce_a_nonzero_exit_code(int error, int expected)
+        {
+            Assert.That(AppLifetime.NormalizeRestartFailureExitCode(error), Is.EqualTo(expected));
+        }
+
         [Test]
         public void a_replacement_that_cannot_start_should_return_instead_of_throwing()
         {
