@@ -373,11 +373,11 @@ namespace NzbDrone.Core.Parser
                     foundAuthor = GetTitleFuzzy(simpleTitle, authorName.ToLastFirst(), out remainder);
                 }
 
-                var foundBook = GetTitleFuzzy(remainder, bestEdition.Title, out _);
+                var foundBook = GetTitleFuzzy(remainder, bestEdition.Title.RemoveSeriesSuffix(), out _);
 
                 if (foundBook == null)
                 {
-                    foundBook = GetTitleFuzzy(remainder, bestEdition.Title.SplitBookTitle(authorName).Item1, out _);
+                    foundBook = GetTitleFuzzy(remainder, bestEdition.Title.RemoveSeriesSuffix().SplitBookTitle(authorName).Item1, out _);
                 }
 
                 Logger.Trace($"Found {foundAuthor} - {foundBook} with fuzzy parser");
@@ -594,6 +594,22 @@ namespace NzbDrone.Core.Parser
             }
 
             return (book, string.Empty);
+        }
+
+        private static readonly Regex SeriesSuffixRegex = new Regex(@"(?:\s*,\s*|\s+)book\s+\d+(?:\s+of\s+\d+)?\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // Audible-style edition titles end with a series marker that indexers do not use in
+        // release names, e.g. "Harry Potter and the Sorcerer's Stone, Book 1".
+        public static string RemoveSeriesSuffix(this string title)
+        {
+            if (title.IsNullOrWhiteSpace())
+            {
+                return title;
+            }
+
+            var stripped = SeriesSuffixRegex.Replace(title, string.Empty).Trim();
+
+            return stripped.IsNullOrWhiteSpace() ? title : stripped;
         }
 
         public static string CleanAuthorName(this string name)
