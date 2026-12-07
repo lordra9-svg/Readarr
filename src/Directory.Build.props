@@ -111,7 +111,8 @@
 
     <!-- Upload PDBs to Sentry, enabling stack traces with line numbers and file paths
       without the need to deploy the application with PDBs -->
-    <SentryUploadSymbols>true</SentryUploadSymbols>
+    <SentryUploadSymbols Condition="'$(SentryAuthToken)' == ''">false</SentryUploadSymbols>
+    <SentryUploadSymbols Condition="'$(SentryAuthToken)' != ''">true</SentryUploadSymbols>
 
     <!-- Source Link settings -->
     <!-- https://github.com/dotnet/sourcelink/blob/main/docs/README.md#publishrepositoryurl -->

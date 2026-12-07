@@ -107,7 +107,7 @@ namespace NzbDrone.Core.Notifications.Slack
                              {
                                  new Attachment
                                  {
-                                     Title =  $"${deleteMessage.Book.Author.Value.Name} - ${deleteMessage.Book.Title}",
+                                     Title =  $"{deleteMessage.Book.Author.Value.Name} - {deleteMessage.Book.Title}",
                                      Text = deleteMessage.DeletedFilesMessage
                                  }
                              };
@@ -123,7 +123,7 @@ namespace NzbDrone.Core.Notifications.Slack
                              {
                                  new Attachment
                                  {
-                                     Title =  $"${deleteMessage.Book.Author.Value.Name} - ${deleteMessage.Book.Title} - file deleted",
+                                     Title =  $"{deleteMessage.Book.Author.Value.Name} - {deleteMessage.Book.Title} - file deleted",
                                      Text = deleteMessage.BookFile.Path
                                  }
                              };

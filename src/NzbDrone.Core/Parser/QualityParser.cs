@@ -29,6 +29,8 @@ namespace NzbDrone.Core.Parser
         private static readonly Regex CodecRegex = new (@"\b(?:(?<PDF>PDF)|(?<MOBI>MOBI)|(?<EPUB>EPUB)|(?<AZW3>AZW3?)|(?<MP1>MPEG Version \d(.5)? Audio, Layer 1|MP1)|(?<MP2>MPEG Version \d(.5)? Audio, Layer 2|MP2)|(?<MP3VBR>MP3.*VBR|MPEG Version \d(.5)? Audio, Layer 3 vbr)|(?<MP3CBR>MP3|MPEG Version \d(.5)? Audio, Layer 3)|(?<FLAC>flac)|(?<WAVPACK>wavpack|wv)|(?<ALAC>alac)|(?<WMA>WMA\d?)|(?<WAV>WAV|PCM)|(?<AAC>M4A|M4P|M4B|AAC|mp4a|MPEG-4 Audio(?!.*alac))|(?<OGG>OGG|OGA|Vorbis))\b|(?<APE>monkey's audio|[\[|\(].*\bape\b.*[\]|\)])|(?<OPUS>Opus Version \d(.5)? Audio|[\[|\(].*\bopus\b.*[\]|\)])",
                                                              RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+        private static readonly Regex MkaRegex = new (@"\bmka\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
         public static QualityModel ParseQuality(string name, string desc = null, List<int> categories = null)
         {
             Logger.Debug("Trying to parse quality for '{0}'", name);
@@ -46,16 +48,26 @@ namespace NzbDrone.Core.Parser
                 var descCodec = ParseCodec(desc, "");
                 Logger.Trace($"Got codec {descCodec}");
 
-                result.Quality = FindQuality(descCodec);
-
-                if (result.Quality != Quality.Unknown)
+                if (descCodec != Codec.Unknown)
                 {
-                    result.QualityDetectionSource = QualityDetectionSource.TagLib;
-                    return result;
+                    result.Quality = FindQuality(descCodec);
+
+                    if (result.Quality != Quality.Unknown)
+                    {
+                        result.QualityDetectionSource = QualityDetectionSource.TagLib;
+                        return result;
+                    }
                 }
             }
 
             var codec = ParseCodec(normalizedName, name);
+
+            // MKA is a container, not an explicit codec. Only use it when the name does not
+            // already carry a real codec or text format (e.g. "MKA Guide.epub").
+            if (codec == Codec.Unknown && MkaRegex.IsMatch(normalizedName))
+            {
+                codec = Codec.AAC;
+            }
 
             switch (codec)
             {
