@@ -244,6 +244,8 @@ namespace NzbDrone.Core.Datastore
             SqlMapper.RemoveTypeMap(typeof(Guid?));
             SqlMapper.AddTypeHandler(new GuidConverter());
             SqlMapper.AddTypeHandler(new CommandConverter());
+            SqlMapper.AddTypeHandler(typeof(decimal), new SqliteDecimalHandler());
+            SqlMapper.AddTypeHandler(typeof(decimal?), new SqliteNullableDecimalHandler());
             SqlMapper.AddTypeHandler(new SystemVersionConverter());
         }
 

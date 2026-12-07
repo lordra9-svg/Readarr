@@ -246,6 +246,22 @@ namespace NzbDrone.Core.Test.ParserTests
             parseResult.ReleaseTitle.Should().Be(report);
         }
 
+        [Test]
+        public void should_parse_when_the_search_criteria_book_has_no_monitored_edition()
+        {
+            _author.Name = "Black Sabbath";
+            _books.Add(new Book
+            {
+                Title = "Black Sabbath",
+                Editions = new List<Edition> { new Edition { Title = "Black Sabbath", Monitored = false } }
+            });
+
+            var parseResult = Parser.Parser.ParseBookTitleWithSearchCriteria("Black Sabbath - Black Sabbath FLAC", _author, _books);
+
+            parseResult.Should().NotBeNull();
+            parseResult.BookTitle.ToLowerInvariant().Should().Be("black sabbath");
+        }
+
         [TestCase("Ed Sheeran", "I See Fire", "Ed Sheeran I See Fire[Mimp3.eu].mp3 FLAC")]
         [TestCase("Ed Sheeran", "Divide", "Ed Sheeran   ? Divide FLAC")]
         [TestCase("Ed Sheeran", "+", "Ed Sheeran + FLAC")]

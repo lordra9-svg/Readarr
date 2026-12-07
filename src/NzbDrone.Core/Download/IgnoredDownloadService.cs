@@ -1,6 +1,7 @@
+using System.Collections.Generic;
 using System.Linq;
 using NLog;
-using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Books;
 using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Messaging.Events;
 
@@ -25,20 +26,20 @@ namespace NzbDrone.Core.Download
 
         public bool IgnoreDownload(TrackedDownload trackedDownload)
         {
-            var author = trackedDownload.RemoteBook.Author;
-            var books = trackedDownload.RemoteBook.Books;
+            var author = trackedDownload.RemoteBook?.Author;
+            var books = trackedDownload.RemoteBook?.Books ?? new List<Book>();
 
-            if (author == null || books.Empty())
+            if (author == null || !books.Any())
             {
-                _logger.Warn("Unable to ignore download for unknown author/book");
-                return false;
+                // Failed matches still need to be dismissible without deleting their files.
+                _logger.Debug("Ignoring download without a matched author/book: {0}", trackedDownload.DownloadItem?.Title);
             }
 
             var downloadIgnoredEvent = new DownloadIgnoredEvent
             {
-                AuthorId = author.Id,
-                BookIds = books.Select(e => e.Id).ToList(),
-                Quality = trackedDownload.RemoteBook.ParsedBookInfo.Quality,
+                AuthorId = author?.Id ?? 0,
+                BookIds = books.Select(e => e.Id).Where(id => id > 0).ToList(),
+                Quality = trackedDownload.RemoteBook?.ParsedBookInfo?.Quality,
                 SourceTitle = trackedDownload.DownloadItem.Title,
                 DownloadClientInfo = trackedDownload.DownloadItem.DownloadClientInfo,
                 DownloadId = trackedDownload.DownloadItem.DownloadId,
