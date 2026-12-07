@@ -269,6 +269,20 @@ namespace NzbDrone.Core.Configuration
             set { SetValue("ChownGroup", value); }
         }
 
+        public string MetadataProvider
+        {
+            get { return GetValue("MetadataProvider", Environment.GetEnvironmentVariable("READARR_METADATA_PROVIDER") ?? "rreading-glasses"); }
+
+            set { SetValue("MetadataProvider", value); }
+        }
+
+        public string OpenLibraryUrl
+        {
+            get { return GetValue("OpenLibraryUrl", Environment.GetEnvironmentVariable("READARR_OPENLIBRARY_URL") ?? "https://openlibrary.org"); }
+
+            set { SetValue("OpenLibraryUrl", value); }
+        }
+
         public string MetadataSource
         {
             get
