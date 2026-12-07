@@ -1,5 +1,7 @@
 using System;
 using System.Data.SQLite;
+using System.Linq;
+using Dapper;
 using FluentAssertions;
 using NUnit.Framework;
 using NzbDrone.Core.Datastore;
@@ -34,6 +36,31 @@ namespace NzbDrone.Core.Test.Datastore.Converters
             Subject.SetValue(parameter, null);
 
             parameter.Value.Should().Be(DBNull.Value);
+        }
+
+        private class DecimalRow
+        {
+            public decimal Value { get; set; }
+            public decimal? Optional { get; set; }
+        }
+
+        [Test]
+        public void should_read_mixed_storage_classes_through_dapper()
+        {
+            SqlMapper.AddTypeHandler(typeof(decimal), new SqliteDecimalHandler());
+            SqlMapper.AddTypeHandler(typeof(decimal?), new SqliteNullableDecimalHandler());
+
+            using var connection = new SQLiteConnection("Data Source=:memory:");
+            connection.Open();
+            connection.Execute("CREATE TABLE DecimalValues (Value NUMERIC, Optional NUMERIC)");
+            connection.Execute("INSERT INTO DecimalValues VALUES (98, NULL)");
+            connection.Execute("INSERT INTO DecimalValues VALUES (42.5, 7.25)");
+
+            var rows = connection.Query<DecimalRow>("SELECT * FROM DecimalValues ORDER BY Value").ToList();
+
+            rows.Select(row => row.Value).Should().Equal(42.5m, 98m);
+            rows[0].Optional.Should().Be(7.25m);
+            rows[1].Optional.Should().BeNull();
         }
     }
 
