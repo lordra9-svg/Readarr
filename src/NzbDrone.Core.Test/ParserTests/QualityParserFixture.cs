@@ -99,10 +99,17 @@ namespace NzbDrone.Core.Test.ParserTests
             QualityParser.ParseQuality(title).Quality.Should().Be(Quality.M4B);
         }
 
-        [Test]
-        public void should_parse_mka_codec()
+        [TestCase("MKA Guide.epub", "EPUB")]
+        [TestCase("Author - MKA [FLAC].flac", "FLAC")]
+        public void should_not_let_the_mka_container_override_an_explicit_format(string title, string qualityName)
         {
-            QualityParser.ParseCodec("MKA", null).Should().Be(Codec.AAC);
+            QualityParser.ParseQuality(title).Quality.Name.Should().Be(qualityName);
+        }
+
+        [Test]
+        public void should_fall_back_to_the_filename_when_the_tag_description_is_unknown()
+        {
+            QualityParser.ParseQuality("Author - Book.mka", " eng").Quality.Should().Be(Quality.M4B);
         }
 
         [Test]
