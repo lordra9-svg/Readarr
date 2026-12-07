@@ -187,20 +187,22 @@ namespace NzbDrone.Mono.Disk
 
         protected override List<IMount> GetAllMounts()
         {
-            var mounts = new List<IMount>();
+            var procMounts = new List<IMount>();
 
             try
             {
-                mounts.AddRange(_procMountProvider.GetMounts());
+                procMounts.AddRange(_procMountProvider.GetMounts());
             }
             catch (Exception e)
             {
                 _logger.Warn(e, $"Unable to get mounts: {e.Message}");
             }
 
+            var driveMounts = new List<IMount>();
+
             try
             {
-                mounts.AddRange(GetDriveInfoMounts()
+                driveMounts.AddRange(GetDriveInfoMounts()
                     .Select(d =>
                     {
                         try
@@ -221,8 +223,25 @@ namespace NzbDrone.Mono.Disk
                 _logger.Warn(e, $"Unable to get drive mounts: {e.Message}");
             }
 
-            return mounts.DistinctBy(v => v.RootDirectory)
-                         .ToList();
+            // /proc/mounts lists a filesystem mounted over an existing mount point after
+            // the one it shadows, so keep the last entry for each root. DriveInfo mounts
+            // are only a fallback and must not replace a mount reported by /proc/mounts.
+            var mounts = new Dictionary<string, IMount>();
+
+            foreach (var mount in procMounts)
+            {
+                mounts[mount.RootDirectory] = mount;
+            }
+
+            foreach (var mount in driveMounts)
+            {
+                if (!mounts.ContainsKey(mount.RootDirectory))
+                {
+                    mounts[mount.RootDirectory] = mount;
+                }
+            }
+
+            return mounts.Values.ToList();
         }
 
         protected override bool IsSpecialMount(IMount mount)

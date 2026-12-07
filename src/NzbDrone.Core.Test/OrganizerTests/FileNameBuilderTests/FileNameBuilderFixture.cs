@@ -283,6 +283,22 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
                 .Should().Be("1-2");
         }
 
+        [TestCase("1", "{Book SeriesPosition:00}", "01")]
+        [TestCase("10", "{Book SeriesPosition:00}", "10")]
+        [TestCase("3", "{Book SeriesPosition:000}", "003")]
+        [TestCase("2.5", "{Book SeriesPosition:00}", "02.5")]
+        [TestCase("2, Part 1", "{Book SeriesPosition:00}", "02, Part 1")]
+        [TestCase("1-3", "{Book SeriesPosition:00}", "01-3")]
+        [TestCase("Prequel", "{Book SeriesPosition:00}", "Prequel")]
+        public void should_format_series_position(string position, string format, string expected)
+        {
+            _book.SeriesLinks.Value[0].Position = position;
+            _namingConfig.StandardBookFormat = format;
+
+            Subject.BuildBookFileName(_author, _edition, _trackFile)
+                .Should().Be(expected);
+        }
+
         [Test]
         public void should_set_series_title()
         {

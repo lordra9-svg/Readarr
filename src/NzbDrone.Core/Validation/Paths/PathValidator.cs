@@ -15,18 +15,22 @@ namespace NzbDrone.Core.Validation.Paths
 
     public class PathValidator : PropertyValidator
     {
-        protected override string GetDefaultMessageTemplate() => "Invalid Path: '{path}'";
+        protected override string GetDefaultMessageTemplate() => "Invalid Path: '{path}'. Provide a valid absolute path.";
 
         protected override bool IsValid(PropertyValidatorContext context)
         {
-            if (context.PropertyValue == null)
+            var path = context.PropertyValue?.ToString() ?? string.Empty;
+
+            // Populate the argument even for null/empty input; otherwise the user sees a
+            // literal "{path}" in the form.
+            context.MessageFormatter.AppendArgument("path", path);
+
+            if (path.IsNullOrWhiteSpace())
             {
                 return false;
             }
 
-            context.MessageFormatter.AppendArgument("path", context.PropertyValue.ToString());
-
-            return context.PropertyValue.ToString().IsPathValid(PathValidationType.CurrentOs);
+            return path.IsPathValid(PathValidationType.CurrentOs);
         }
     }
 }
