@@ -212,8 +212,17 @@ namespace NzbDrone.Core.Books
 
             // Update book ids for trackfiles
             var files = _mediaFileService.GetFilesByBook(local.Id);
-            files.ForEach(x => x.EditionId = target.Editions.Value.Single(e => e.Monitored).Id);
-            _mediaFileService.Update(files);
+            var targetEdition = target.Editions.Value.FirstOrDefault(e => e.Monitored);
+
+            if (targetEdition != null)
+            {
+                files.ForEach(x => x.EditionId = targetEdition.Id);
+                _mediaFileService.Update(files);
+            }
+            else
+            {
+                _logger.Warn("Unable to move files for merged book {0}: target has no monitored edition", target);
+            }
 
             // Update book ids for history
             var items = _historyService.GetByBook(local.Id, null);
