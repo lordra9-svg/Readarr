@@ -46,7 +46,7 @@ namespace NzbDrone.Core.Notifications.Discord
                             break;
                         case DiscordGrabFieldType.Rating:
                             discordField.Name = "Rating";
-                            discordField.Value = book?.Ratings?.ToString();
+                            discordField.Value = book?.Ratings?.Value.ToString();
                             break;
                         case DiscordGrabFieldType.Genres:
                             discordField.Name = "Genres";
@@ -80,7 +80,7 @@ namespace NzbDrone.Core.Notifications.Discord
                             discordField.Name = "Custom Formats";
                             discordField.Value = message.RemoteBook?.CustomFormats == null
                                 ? null
-                                : string.Join("|", message.RemoteBook.CustomFormats.Select(x => x.Name));
+                                : Limit(string.Join("|", message.RemoteBook.CustomFormats.Select(x => x.Name)), 1024);
                             break;
                         case DiscordGrabFieldType.CustomFormatScore:
                             discordField.Name = "Custom Format Score";
@@ -128,7 +128,7 @@ namespace NzbDrone.Core.Notifications.Discord
                             break;
                         case DiscordImportFieldType.Rating:
                             discordField.Name = "Rating";
-                            discordField.Value = message.Book?.Ratings?.ToString();
+                            discordField.Value = message.Book?.Ratings?.Value.ToString();
                             break;
                         case DiscordImportFieldType.Genres:
                             discordField.Name = "Genres";
@@ -413,18 +413,22 @@ namespace NzbDrone.Core.Notifications.Discord
 
             if (selected.Contains((int)DiscordGrabFieldType.Cover))
             {
-                embed.Image = new DiscordImage
+                var coverUrl = edition?.Images?.FirstOrDefault(x => x.CoverType == MediaCoverTypes.Cover)?.Url;
+
+                if (coverUrl.IsNotNullOrWhiteSpace())
                 {
-                    Url = edition?.Images?.FirstOrDefault(x => x.CoverType == MediaCoverTypes.Cover)?.Url
-                };
+                    embed.Image = new DiscordImage { Url = coverUrl };
+                }
             }
 
             if (selected.Contains((int)DiscordGrabFieldType.Poster))
             {
-                embed.Thumbnail = new DiscordImage
+                var posterUrl = authorMetadata?.Images?.FirstOrDefault(x => x.CoverType == MediaCoverTypes.Poster)?.Url;
+
+                if (posterUrl.IsNotNullOrWhiteSpace())
                 {
-                    Url = authorMetadata?.Images?.FirstOrDefault(x => x.CoverType == MediaCoverTypes.Poster)?.Url
-                };
+                    embed.Thumbnail = new DiscordImage { Url = posterUrl };
+                }
             }
         }
 
@@ -434,6 +438,16 @@ namespace NzbDrone.Core.Notifications.Discord
             {
                 embed.Fields.Add(field);
             }
+        }
+
+        private static string Limit(string value, int maxLength)
+        {
+            if (value.IsNullOrWhiteSpace() || value.Length <= maxLength)
+            {
+                return value;
+            }
+
+            return value.Substring(0, maxLength - 3) + "...";
         }
 
         private static string GetTitle(Author author, IEnumerable<Book> books)
@@ -448,7 +462,7 @@ namespace NzbDrone.Core.Notifications.Discord
                 return author?.Name;
             }
 
-            return $"{author?.Name} - {string.Join(" + ", titles)}";
+            return Limit($"{author?.Name} - {string.Join(" + ", titles)}", 256);
         }
 
         private static string GetLinksString(Edition edition)

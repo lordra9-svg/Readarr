@@ -165,5 +165,69 @@ namespace NzbDrone.Core.Test.Notifications
             embed.Fields.Single(f => f.Name == "Group").Value.Should().Be("EXAMPLE");
             embed.Fields.Single(f => f.Name == "Size").Value.Should().Be("1 KB");
         }
+
+        [Test]
+        public void grab_should_use_the_rating_value()
+        {
+            var author = CreateAuthor();
+            var book = CreateBook(CreateEdition());
+            book.Ratings = new Ratings { Value = 4.5m, Votes = 10 };
+            _subject.Definition.Settings = new DiscordSettings { GrabFields = new[] { 1 } };
+
+            _subject.OnGrab(CreateGrabMessage(author, book));
+
+            _payload.Embeds.Single().Fields.Single().Value.Should().Be(book.Ratings.Value.ToString());
+        }
+
+        [Test]
+        public void grab_should_cap_custom_formats_at_the_embed_limit()
+        {
+            var author = CreateAuthor();
+            var book = CreateBook(CreateEdition());
+            var message = CreateGrabMessage(author, book);
+            message.RemoteBook.CustomFormats = Enumerable.Range(0, 30)
+                .Select(i => new CustomFormat(new string((char)('a' + (i % 26)), 60)))
+                .ToList();
+            _subject.Definition.Settings = new DiscordSettings { GrabFields = new[] { 11 } };
+
+            _subject.OnGrab(message);
+
+            var value = _payload.Embeds.Single().Fields.Single().Value;
+            value.Length.Should().BeLessOrEqualTo(1024);
+            value.Should().EndWith("...");
+        }
+
+        [Test]
+        public void grab_without_artwork_should_not_send_empty_image_objects()
+        {
+            var author = CreateAuthor();
+            author.Metadata.Value.Images.Clear();
+            var edition = CreateEdition();
+            edition.Images.Clear();
+            var book = CreateBook(edition);
+            _subject.Definition.Settings = new DiscordSettings { GrabFields = new[] { 8, 9 } };
+
+            _subject.OnGrab(CreateGrabMessage(author, book));
+
+            var embed = _payload.Embeds.Single();
+            embed.Image.Should().BeNull();
+            embed.Thumbnail.Should().BeNull();
+        }
+
+        [Test]
+        public void grab_should_cap_a_long_multi_book_title()
+        {
+            var author = CreateAuthor();
+            var book = CreateBook(CreateEdition());
+            var message = CreateGrabMessage(author, book);
+            message.RemoteBook.Books.Add(new Book { Title = new string('b', 140) });
+            book.Title = new string('a', 140);
+
+            _subject.OnGrab(message);
+
+            var title = _payload.Embeds.Single().Title;
+            title.Length.Should().BeLessOrEqualTo(256);
+            title.Should().EndWith("...");
+        }
     }
 }
