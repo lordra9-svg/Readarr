@@ -15,10 +15,12 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
 using NzbDrone.Common.Serializer;
 using NzbDrone.Core.Books;
+using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Http;
 using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.MetadataSource.Goodreads;
+using NzbDrone.Core.MetadataSource.OpenLibrary;
 using JsonSerializer = System.Text.Json.JsonSerializer;
 
 namespace NzbDrone.Core.MetadataSource.BookInfo
@@ -34,6 +36,8 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
         private readonly IHttpClient _httpClient;
         private readonly ICachedHttpResponseService _cachedHttpClient;
         private readonly IGoodreadsSearchProxy _goodreadsSearchProxy;
+        private readonly IOpenLibraryProxy _openLibraryProxy;
+        private readonly IConfigService _configService;
         private readonly IAuthorService _authorService;
         private readonly IBookService _bookService;
         private readonly IEditionService _editionService;
@@ -45,6 +49,8 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
         public BookInfoProxy(IHttpClient httpClient,
                              ICachedHttpResponseService cachedHttpClient,
                              IGoodreadsSearchProxy goodreadsSearchProxy,
+                             IOpenLibraryProxy openLibraryProxy,
+                             IConfigService configService,
                              IAuthorService authorService,
                              IBookService bookService,
                              IEditionService editionService,
@@ -55,6 +61,8 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             _httpClient = httpClient;
             _cachedHttpClient = cachedHttpClient;
             _goodreadsSearchProxy = goodreadsSearchProxy;
+            _openLibraryProxy = openLibraryProxy;
+            _configService = configService;
             _authorService = authorService;
             _bookService = bookService;
             _editionService = editionService;
@@ -69,8 +77,17 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             };
         }
 
+        private bool UseOpenLibrary =>
+            _configService.MetadataProvider.IsNotNullOrWhiteSpace() &&
+            _configService.MetadataProvider.Equals("openlibrary", StringComparison.OrdinalIgnoreCase);
+
         public HashSet<string> GetChangedAuthors(DateTime startTime)
         {
+            if (UseOpenLibrary)
+            {
+                return new HashSet<string>();
+            }
+
             var httpRequest = _requestBuilder.GetRequestBuilder().Create()
                 .SetSegment("route", "author/changed")
                 .AddQueryParam("since", startTime.ToString("o"))
@@ -90,6 +107,11 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
 
         public Author GetAuthorInfo(string foreignAuthorId, bool useCache = true)
         {
+            if (UseOpenLibrary)
+            {
+                return _openLibraryProxy.GetAuthor(foreignAuthorId);
+            }
+
             _logger.Debug("Getting Author details GoodreadsId of {0}", foreignAuthorId);
 
             try
@@ -120,6 +142,11 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
 
         public Tuple<string, Book, List<AuthorMetadata>> GetBookInfo(string foreignBookId)
         {
+            if (UseOpenLibrary)
+            {
+                return _openLibraryProxy.GetBook(foreignBookId);
+            }
+
             try
             {
                 return PollBook(foreignBookId);
@@ -133,6 +160,14 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
 
         public List<object> SearchForNewEntity(string title)
         {
+            if (UseOpenLibrary)
+            {
+                var results = new List<object>();
+                results.AddRange(_openLibraryProxy.SearchAuthors(title));
+                results.AddRange(_openLibraryProxy.SearchBooks(title));
+                return results;
+            }
+
             var books = SearchForNewBook(title, null, false);
 
             var result = new List<object>();
@@ -153,6 +188,11 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
 
         public List<Author> SearchForNewAuthor(string title)
         {
+            if (UseOpenLibrary)
+            {
+                return _openLibraryProxy.SearchAuthors(title);
+            }
+
             var books = SearchForNewBook(title, null);
 
             return books
@@ -163,6 +203,11 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
 
         public List<Book> SearchForNewBook(string title, string author, bool getAllEditions = true)
         {
+            if (UseOpenLibrary)
+            {
+                return _openLibraryProxy.SearchBooks(author.IsNullOrWhiteSpace() ? title : $"{title} {author}");
+            }
+
             var q = title.ToLower().Trim();
             if (author != null)
             {
@@ -229,11 +274,21 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
 
         public List<Book> SearchByIsbn(string isbn)
         {
+            if (UseOpenLibrary)
+            {
+                return _openLibraryProxy.SearchByIsbn(isbn);
+            }
+
             return Search(isbn, true);
         }
 
         public List<Book> SearchByAsin(string asin)
         {
+            if (UseOpenLibrary)
+            {
+                return new List<Book>();
+            }
+
             return Search(asin, true);
         }
 
@@ -357,6 +412,11 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
 
         public List<Book> SearchByGoodreadsBookId(int id, bool getAllEditions)
         {
+            if (UseOpenLibrary)
+            {
+                return new List<Book>();
+            }
+
             try
             {
                 var book = GetEditionInfo(id, getAllEditions);
