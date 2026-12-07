@@ -298,6 +298,8 @@ namespace NzbDrone.Core.Test.ParserTests
         [TestCase("Harry Potter and the Half-Blood Prince Book 6", "Harry Potter and the Half-Blood Prince")]
         [TestCase("Harry Potter and the Deathly Hallows Book 7 of 7", "Harry Potter and the Deathly Hallows")]
         [TestCase("Book 6", "Book 6")]
+        [TestCase("Naruto Vol. 1", "Naruto Vol. 1")]
+        [TestCase("Collected Poems, Volume 1", "Collected Poems, Volume 1")]
         [TestCase("A Normal Title", "A Normal Title")]
         public void should_remove_a_trailing_series_suffix(string title, string expected)
         {
