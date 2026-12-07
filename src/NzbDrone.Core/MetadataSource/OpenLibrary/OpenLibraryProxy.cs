@@ -47,8 +47,18 @@ namespace NzbDrone.Core.MetadataSource.OpenLibrary
 
         public Author GetAuthor(string foreignAuthorId)
         {
+            return GetAuthor(foreignAuthorId, 0);
+        }
+
+        private Author GetAuthor(string foreignAuthorId, int depth)
+        {
             var authorId = NormalizeId(foreignAuthorId, "openlibrary:author:");
             var author = Get<OlAuthorResponse>($"authors/{authorId}.json");
+
+            if (author?.Location.IsNotNullOrWhiteSpace() == true && depth < 3)
+            {
+                return GetAuthor(author.Location, depth + 1);
+            }
 
             if (author?.Key.IsNullOrWhiteSpace() != false)
             {
@@ -74,8 +84,18 @@ namespace NzbDrone.Core.MetadataSource.OpenLibrary
 
         public Tuple<string, Book, List<AuthorMetadata>> GetBook(string foreignBookId)
         {
+            return GetBook(foreignBookId, 0);
+        }
+
+        private Tuple<string, Book, List<AuthorMetadata>> GetBook(string foreignBookId, int depth)
+        {
             var workId = NormalizeId(foreignBookId, "openlibrary:work:");
             var work = Get<OlWorkResponse>($"works/{workId}.json");
+
+            if (work?.Location.IsNotNullOrWhiteSpace() == true && depth < 3)
+            {
+                return GetBook(work.Location, depth + 1);
+            }
 
             if (work?.Key.IsNullOrWhiteSpace() != false)
             {
@@ -511,6 +531,9 @@ namespace NzbDrone.Core.MetadataSource.OpenLibrary
             [JsonPropertyName("key")]
             public string Key { get; set; }
 
+            [JsonPropertyName("location")]
+            public string Location { get; set; }
+
             [JsonPropertyName("name")]
             public string Name { get; set; }
 
@@ -552,6 +575,9 @@ namespace NzbDrone.Core.MetadataSource.OpenLibrary
         {
             [JsonPropertyName("key")]
             public string Key { get; set; }
+
+            [JsonPropertyName("location")]
+            public string Location { get; set; }
 
             [JsonPropertyName("title")]
             public string Title { get; set; }
