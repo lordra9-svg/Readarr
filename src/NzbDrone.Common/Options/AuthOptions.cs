@@ -6,5 +6,7 @@ public class AuthOptions
     public bool? Enabled { get; set; }
     public string Method { get; set; }
     public string Required { get; set; }
+    public string InitialUsername { get; set; }
+    public string InitialPassword { get; set; }
     public bool? TrustCgnatIpAddresses { get; set; }
 }

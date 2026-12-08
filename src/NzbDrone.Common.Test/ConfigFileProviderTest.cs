@@ -154,11 +154,19 @@ namespace NzbDrone.Common.Test
         }
 
         [Test]
-        public void GetAuthenticationType_No_Existing_Value()
+        public void GetAuthenticationType_No_Existing_Value_Should_Require_Forms()
         {
             var result = Subject.AuthenticationMethod;
 
-            result.Should().Be(AuthenticationType.None);
+            result.Should().Be(AuthenticationType.Forms);
+        }
+
+        [Test]
+        public void GetAuthenticationType_None_Should_Migrate_To_Forms()
+        {
+            Subject.SetValue("AuthenticationMethod", AuthenticationType.None);
+
+            Subject.AuthenticationMethod.Should().Be(AuthenticationType.Forms);
         }
 
         [Test]
