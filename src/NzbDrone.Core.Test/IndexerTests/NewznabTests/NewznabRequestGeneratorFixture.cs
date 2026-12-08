@@ -3,6 +3,7 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Indexers.Newznab;
+using NzbDrone.Core.Indexers.Torznab;
 using NzbDrone.Core.IndexerSearch.Definitions;
 using NzbDrone.Core.Test.Framework;
 
@@ -100,5 +101,63 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             pageTier.Url.Query.Should().NotContain(" & ");
             pageTier.Url.Query.Should().NotContain("%26");
         }
-    }
+
+        [TestCase("Memory's Flame", "Memorys%20Flame")]
+        [TestCase("Memory\u2019s Flame", "Memorys%20Flame")]
+        [TestCase("Memory`s Flame", "Memorys%20Flame")]
+        public void should_add_apostrophe_stripped_fallback_for_search(string title, string expected)
+        {
+            _capabilities.SupportedSearchParameters = new[] { "q" };
+            _singleBookSearchCriteria.BookTitle = title;
+
+            var results = Subject.GetSearchRequests(_singleBookSearchCriteria);
+
+            results.Tiers.Should().Be(4);
+            results.GetTier(2).First().First().Url.Query.Should().Contain(expected);
+            results.GetTier(3).First().First().Url.Query.Should().Contain(expected);
+        }
+
+        [TestCase("Storm Front")]
+        [TestCase("++!")]
+        public void should_not_add_apostrophe_fallback_without_an_apostrophe(string title)
+        {
+            _capabilities.SupportedSearchParameters = new[] { "q" };
+            _singleBookSearchCriteria.BookTitle = title;
+
+            var results = Subject.GetSearchRequests(_singleBookSearchCriteria);
+
+            results.Tiers.Should().Be(2);
+        }
+
+        [Test]
+        public void should_not_add_an_empty_apostrophe_fallback()
+        {
+            _capabilities.SupportedSearchParameters = new[] { "q" };
+            _singleBookSearchCriteria.BookTitle = "'''";
+
+            var results = Subject.GetSearchRequests(_singleBookSearchCriteria);
+
+            results.Tiers.Should().Be(2);
+        }
+
+        [Test]
+        public void should_add_apostrophe_stripped_fallback_for_book_search()
+        {
+            _capabilities.SupportedSearchParameters = null;
+            _capabilities.SupportedBookSearchParameters = new[] { "q", "author", "title" };
+            _singleBookSearchCriteria.BookTitle = "Memory's Flame";
+
+            var generator = new TorznabRequestGenerator(Mocker.GetMock<INewznabCapabilitiesProvider>().Object)
+            {
+                Settings = Subject.Settings,
+                MaxPages = 1
+            };
+
+            var results = generator.GetSearchRequests(_singleBookSearchCriteria);
+
+            results.Tiers.Should().Be(4);
+            results.GetTier(2).First().First().Url.Query.Should().Contain("title=Memorys%20Flame");
+            results.GetTier(3).First().First().Url.Query.Should().Contain("title=Memorys%20Flame");
+        }
+}
 }
