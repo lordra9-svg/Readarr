@@ -56,8 +56,10 @@ namespace NzbDrone.Core.Indexers.Newznab
         public virtual IndexerPageableRequestChain GetSearchRequests(BookSearchCriteria searchCriteria)
         {
             var pageableRequests = new IndexerPageableRequestChain();
+            var supportsSearch = SupportsSearch;
+            var supportsBookSearch = SupportsBookSearch;
 
-            if (SupportsBookSearch)
+            if (supportsBookSearch)
             {
                 AddBookPageableRequests(pageableRequests,
                     searchCriteria,
@@ -68,7 +70,7 @@ namespace NzbDrone.Core.Indexers.Newznab
                     $"&title={NewsnabifyTitle(searchCriteria.BookQuery)}");
             }
 
-            if (SupportsSearch)
+            if (supportsSearch)
             {
                 pageableRequests.AddTier();
 
@@ -88,6 +90,43 @@ namespace NzbDrone.Core.Indexers.Newznab
                     Settings.Categories,
                     "search",
                     $"&q={NewsnabifyTitle(searchCriteria.BookQuery)}"));
+            }
+
+            if (supportsSearch || supportsBookSearch)
+            {
+                var bookQuery = searchCriteria.BookQuery;
+                var strippedBookQuery = StripApostrophes(bookQuery);
+
+                if (strippedBookQuery.IsNotNullOrWhiteSpace() &&
+                    !string.Equals(strippedBookQuery, bookQuery, StringComparison.Ordinal))
+                {
+                    if (supportsSearch)
+                    {
+                        pageableRequests.AddTier();
+
+                        pageableRequests.Add(GetPagedRequests(MaxPages,
+                            Settings.Categories,
+                            "search",
+                            $"&q={NewsnabifyTitle(strippedBookQuery)}+{NewsnabifyTitle(searchCriteria.AuthorQuery)}"));
+
+                        pageableRequests.AddTier();
+
+                        pageableRequests.Add(GetPagedRequests(MaxPages,
+                            Settings.Categories,
+                            "search",
+                            $"&q={NewsnabifyTitle(strippedBookQuery)}"));
+                    }
+                    else if (supportsBookSearch)
+                    {
+                        AddBookPageableRequests(pageableRequests,
+                            searchCriteria,
+                            $"&author={NewsnabifyTitle(searchCriteria.AuthorQuery)}&title={NewsnabifyTitle(strippedBookQuery)}");
+
+                        AddBookPageableRequests(pageableRequests,
+                            searchCriteria,
+                            $"&title={NewsnabifyTitle(strippedBookQuery)}");
+                    }
+                }
             }
 
             return pageableRequests;
@@ -159,6 +198,28 @@ namespace NzbDrone.Core.Indexers.Newznab
         {
             title = title.Replace("+", " ");
             return Uri.EscapeDataString(title);
+        }
+
+        private static readonly char[] ApostropheChars = { '\'', '\u2019', '`' };
+
+        private static string StripApostrophes(string query)
+        {
+            if (string.IsNullOrEmpty(query) || query.IndexOfAny(ApostropheChars) < 0)
+            {
+                return query;
+            }
+
+            var stripped = query
+                .Replace("'", string.Empty)
+                .Replace("\u2019", string.Empty)
+                .Replace("`", string.Empty);
+
+            while (stripped.Contains("++"))
+            {
+                stripped = stripped.Replace("++", "+");
+            }
+
+            return stripped.Trim('+', ' ');
         }
     }
 }
