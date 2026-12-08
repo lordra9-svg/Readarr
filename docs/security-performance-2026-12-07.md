@@ -18,7 +18,7 @@ Scope: `lordra9-svg/Readarr` (`develop` @ `0f1a1e78a`).
 | API authentication (fresh install) | API returns 401 without key; Web UI `AuthenticationMethod` defaults to `None` |
 | OpenLibrary provider | URL is admin-configurable; query values are URL-encoded; no new secret handling |
 
-Residual: the 2 dev-only `glob` findings and the single open Dependabot alert (#96, same advisory). Upgrading `filemanager-webpack-plugin` to 10 introduced more advisories, so it remains at 8.0.0.
+Residual: the generated initial password is written to the Auth log; change it after signing in. The 2 dev-only `glob` findings and the single open Dependabot alert (#96, same advisory). Upgrading `filemanager-webpack-plugin` to 10 introduced more advisories, so it remains at 8.0.0.
 
 ## Performance
 
