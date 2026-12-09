@@ -59,10 +59,14 @@ namespace Readarr.Api.V1.Books
             _mediaFileService = mediaFileService;
 
             PostValidator.RuleFor(s => s.ForeignBookId).NotEmpty();
-            PostValidator.RuleFor(s => s.Author.QualityProfileId).SetValidator(qualityProfileExistsValidator);
-            PostValidator.RuleFor(s => s.Author.MetadataProfileId).SetValidator(metadataProfileExistsValidator);
-            PostValidator.RuleFor(s => s.Author.RootFolderPath).IsValidPath().When(s => s.Author.Path.IsNullOrWhiteSpace());
-            PostValidator.RuleFor(s => s.Author.ForeignAuthorId).NotEmpty();
+            PostValidator.RuleFor(s => s.Author.QualityProfileId).SetValidator(qualityProfileExistsValidator).When(s => s.Author != null);
+            PostValidator.RuleFor(s => s.Author.MetadataProfileId).SetValidator(metadataProfileExistsValidator).When(s => s.Author != null);
+            PostValidator.RuleFor(s => s.Author.RootFolderPath).IsValidPath().When(s => s.Author != null && s.Author.Path.IsNullOrWhiteSpace());
+            PostValidator.RuleFor(s => s.Author.ForeignAuthorId).NotEmpty().When(s => s.Author != null);
+            PostValidator.RuleFor(s => s.AuthorId)
+                         .Must(authorId => TryGetAuthorById(authorId) != null)
+                         .WithMessage("Author with the given authorId does not exist")
+                         .When(s => s.Author == null && s.AuthorId > 0);
         }
 
         [HttpGet]
@@ -194,6 +198,8 @@ namespace Readarr.Api.V1.Books
         [RestPostById]
         public ActionResult<BookResource> AddBook(BookResource bookResource)
         {
+            PopulateAuthorFromAuthorId(bookResource);
+
             var book = _addBookService.AddBook(bookResource.ToModel());
 
             return Created(book.Id);
@@ -305,6 +311,51 @@ namespace Readarr.Api.V1.Books
             }
 
             BroadcastResourceChange(ModelAction.Updated, MapToResource(message.BookFile.Edition.Value.Book.Value, true));
+        }
+
+        private NzbDrone.Core.Books.Author TryGetAuthorById(int authorId)
+        {
+            if (authorId <= 0)
+            {
+                return null;
+            }
+
+            try
+            {
+                return _authorService.GetAuthor(authorId);
+            }
+            catch (NzbDrone.Core.Datastore.ModelNotFoundException)
+            {
+                return null;
+            }
+        }
+
+        // API clients may identify an existing author by authorId alone. Give the add flow the
+        // same minimal author object it accepts from search results.
+        internal void PopulateAuthorFromAuthorId(BookResource bookResource)
+        {
+            if (bookResource == null || bookResource.Author != null || bookResource.AuthorId <= 0)
+            {
+                return;
+            }
+
+            var existingAuthor = TryGetAuthorById(bookResource.AuthorId);
+
+            if (existingAuthor == null)
+            {
+                return;
+            }
+
+            bookResource.Author = new Readarr.Api.V1.Author.AuthorResource
+            {
+                Id = existingAuthor.Id,
+                ForeignAuthorId = existingAuthor.ForeignAuthorId,
+                AuthorName = existingAuthor.Name,
+                QualityProfileId = existingAuthor.QualityProfileId,
+                MetadataProfileId = existingAuthor.MetadataProfileId,
+                Path = existingAuthor.Path,
+                RootFolderPath = existingAuthor.RootFolderPath
+            };
         }
     }
 }
