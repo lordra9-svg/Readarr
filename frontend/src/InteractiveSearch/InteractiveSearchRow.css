@@ -18,7 +18,7 @@
 .indexer {
   composes: cell;
 
-  width: 85px;
+  width: 120px;
 }
 
 .quality {
