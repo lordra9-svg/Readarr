@@ -1,3 +1,4 @@
+using System.Linq;
 using FizzWare.NBuilder;
 using FluentAssertions;
 using NUnit.Framework;
@@ -67,6 +68,23 @@ namespace NzbDrone.Core.Test.BookTests
             page.Records[0].Author.Value.Name.Should().Be("Paging Author");
             page.Records[0].Editions.Value.Should().ContainSingle();
             page.Records[0].Editions.Value[0].Monitored.Should().BeTrue();
+        }
+
+        [Test]
+        public void books_without_files_total_should_match_the_distinct_books_listed()
+        {
+            var spec = new PagingSpec<Book>
+            {
+                Page = 1,
+                PageSize = 100,
+                SortKey = "Books.Id",
+                SortDirection = SortDirection.Ascending
+            };
+
+            var result = Subject.BooksWithoutFiles(spec);
+
+            result.Records.Should().NotBeEmpty();
+            result.TotalRecords.Should().Be(result.Records.Select(book => book.Id).Distinct().Count());
         }
     }
 }
