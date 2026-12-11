@@ -4,6 +4,8 @@ using FluentAssertions;
 using NUnit.Framework;
 using NzbDrone.Core.Books;
 using NzbDrone.Core.Datastore;
+using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Test.Framework;
 
 namespace NzbDrone.Core.Test.BookTests
@@ -73,18 +75,66 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void books_without_files_total_should_match_the_distinct_books_listed()
         {
-            var spec = new PagingSpec<Book>
+            var alpha = Db.All<Book>().Single(book => book.Title == "Alpha");
+            var metadataId = alpha.AuthorMetadataId;
+
+            // Alpha has a second monitored fileless edition. The total must still count one book.
+            Db.Insert(Builder<Edition>.CreateNew()
+                .With(e => e.BookId = alpha.Id)
+                .With(e => e.ForeignEditionId = "edition-alpha-2")
+                .With(e => e.Title = "Alpha")
+                .With(e => e.Monitored = true)
+                .BuildNew());
+
+            // A book with a monitored edition that has a file is not missing.
+            var withFile = Db.Insert(Builder<Book>.CreateNew()
+                .With(b => b.AuthorMetadataId = metadataId)
+                .With(b => b.ForeignBookId = "book-with-file")
+                .With(b => b.Title = "With File")
+                .With(b => b.CleanTitle = "with-file")
+                .With(b => b.TitleSlug = "with-file")
+                .BuildNew());
+
+            var fileEdition = Db.Insert(Builder<Edition>.CreateNew()
+                .With(e => e.BookId = withFile.Id)
+                .With(e => e.ForeignEditionId = "edition-with-file")
+                .With(e => e.Title = "With File")
+                .With(e => e.Monitored = true)
+                .BuildNew());
+
+            Db.Insert(Builder<BookFile>.CreateNew()
+                .With(f => f.EditionId = fileEdition.Id)
+                .With(f => f.Path = "/books/with-file.epub")
+                .With(f => f.Quality = new QualityModel(Quality.EPUB))
+                .BuildNew());
+
+            // A book whose only edition is unmonitored is not missing.
+            var unmonitored = Db.Insert(Builder<Book>.CreateNew()
+                .With(b => b.AuthorMetadataId = metadataId)
+                .With(b => b.ForeignBookId = "book-unmonitored")
+                .With(b => b.Title = "Unmonitored")
+                .With(b => b.CleanTitle = "unmonitored")
+                .With(b => b.TitleSlug = "unmonitored")
+                .BuildNew());
+
+            Db.Insert(Builder<Edition>.CreateNew()
+                .With(e => e.BookId = unmonitored.Id)
+                .With(e => e.ForeignEditionId = "edition-unmonitored")
+                .With(e => e.Title = "Unmonitored")
+                .With(e => e.Monitored = false)
+                .BuildNew());
+
+            var result = Subject.BooksWithoutFiles(new PagingSpec<Book>
             {
                 Page = 1,
                 PageSize = 100,
                 SortKey = "Books.Id",
                 SortDirection = SortDirection.Ascending
-            };
+            });
 
-            var result = Subject.BooksWithoutFiles(spec);
-
-            result.Records.Should().NotBeEmpty();
-            result.TotalRecords.Should().Be(result.Records.Select(book => book.Id).Distinct().Count());
+            result.TotalRecords.Should().Be(2);
+            result.Records.Select(book => book.Id).Distinct().Should().HaveCount(2);
+            result.Records.Select(book => book.Title).Distinct().Should().BeEquivalentTo(new[] { "Alpha", "Beta" });
         }
     }
 }
