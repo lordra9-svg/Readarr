@@ -84,7 +84,7 @@ namespace NzbDrone.Core.Datastore
                 case MigrationType.Cache:
                     {
                         connectionInfo = _connectionStringFactory.CacheDbConnection;
-                        CreateLog(connectionInfo.ConnectionString, migrationContext, connectionInfo.DatabaseType);
+                        CreateCache(connectionInfo.ConnectionString, migrationContext, connectionInfo.DatabaseType);
 
                         break;
                     }
@@ -203,6 +203,77 @@ namespace NzbDrone.Core.Datastore
             {
                 throw new ReadarrStartupException(e, "Error creating log database");
             }
+        }
+
+        private void CreateCache(string connectionString, MigrationContext migrationContext, DatabaseType databaseType)
+        {
+            try
+            {
+                _migrationController.Migrate(connectionString, migrationContext, databaseType);
+            }
+            catch (Exception e) when (databaseType == DatabaseType.SQLite && IsRecoverableCacheFailure(e))
+            {
+                // The cache only holds responses that can be fetched again, so a migration that fails on
+                // its contents (for example a new unique index over duplicate rows) shouldn't stop startup.
+                var fileName = _connectionStringFactory.GetDatabasePath(connectionString);
+
+                Logger.Warn(e, "Cache database {0} could not be migrated. Recreating it; cached responses will be fetched again", fileName);
+
+                try
+                {
+                    DeleteSqliteDatabase(fileName);
+                    _migrationController.Migrate(connectionString, migrationContext, databaseType);
+                }
+                catch (Exception retry)
+                {
+                    throw new ReadarrStartupException(retry, "Error creating cache database");
+                }
+            }
+            catch (Exception e)
+            {
+                throw new ReadarrStartupException(e, "Error creating cache database");
+            }
+        }
+
+        private void DeleteSqliteDatabase(string fileName)
+        {
+            SQLiteConnection.ClearAllPools();
+
+            foreach (var path in new[] { fileName + "-shm", fileName + "-wal", fileName + "-journal", fileName })
+            {
+                _diskProvider.DeleteFile(path);
+            }
+        }
+
+        // Errors about the file or its surroundings (permissions, locks, disk space, another running
+        // instance) would come back after recreating the file, or would destroy a cache that is in use.
+        private static bool IsRecoverableCacheFailure(Exception exception)
+        {
+            for (var current = exception; current != null; current = current.InnerException)
+            {
+                if (current is SQLiteException sqlite)
+                {
+                    switch (sqlite.ResultCode)
+                    {
+                        case SQLiteErrorCode.Perm:
+                        case SQLiteErrorCode.Busy:
+                        case SQLiteErrorCode.Locked:
+                        case SQLiteErrorCode.ReadOnly:
+                        case SQLiteErrorCode.IoErr:
+                        case SQLiteErrorCode.Full:
+                        case SQLiteErrorCode.CantOpen:
+                        case SQLiteErrorCode.Auth:
+                            return false;
+                    }
+                }
+
+                if (current is UnauthorizedAccessException || current is System.IO.IOException)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
     }
 }
