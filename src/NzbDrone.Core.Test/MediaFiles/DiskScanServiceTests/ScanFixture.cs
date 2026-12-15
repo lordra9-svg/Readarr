@@ -560,5 +560,72 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
                                           l[0].MediaInfo.AudioFormat == localTrack.FileTrackInfo.MediaInfo.AudioFormat)),
                         Times.Once());
         }
+
+        [Test]
+        public void should_skip_rejected_decisions_without_track_info_and_still_update_other_files()
+        {
+            GivenAuthorFolder();
+
+            var newUntouchedFile = Path.Combine(_author.Path, "Season 1", "file1.mobi");
+            var newValidFile = Path.Combine(_author.Path, "Season 1", "file2.mobi");
+            var knownFile = Path.Combine(_author.Path, "Season 1", "s01e01.mobi");
+            var files = new List<string> { newUntouchedFile, newValidFile, knownFile };
+
+            GivenFiles(files, new DateTime(2019, 2, 1));
+            GivenKnownFiles(new List<string> { knownFile });
+
+            var missingTrackInfo = new LocalBook
+            {
+                Author = _author,
+                Path = newUntouchedFile
+            };
+            var validNew = new LocalBook
+            {
+                Author = _author,
+                Path = newValidFile,
+                Size = 42,
+                Modified = new DateTime(2019, 2, 1),
+                Quality = new QualityModel(Quality.MOBI),
+                FileTrackInfo = new ParsedTrackInfo
+                {
+                    MediaInfo = Builder<MediaInfoModel>.CreateNew().Build()
+                }
+            };
+            var validKnown = new LocalBook
+            {
+                Author = _author,
+                Path = knownFile,
+                Size = 100,
+                Modified = new DateTime(2019, 2, 1),
+                Quality = new QualityModel(Quality.MOBI),
+                FileTrackInfo = new ParsedTrackInfo
+                {
+                    MediaInfo = Builder<MediaInfoModel>.CreateNew().Build()
+                }
+            };
+
+            Mocker.GetMock<IMakeImportDecision>()
+                .Setup(x => x.GetImportDecisions(It.IsAny<List<IFileInfo>>(), It.IsAny<IdentificationOverrides>(), It.IsAny<ImportDecisionMakerInfo>(), It.IsAny<ImportDecisionMakerConfig>()))
+                .Returns(new List<ImportDecision<LocalBook>>
+                {
+                    new ImportDecision<LocalBook>(missingTrackInfo, new Rejection("Failed to process file")),
+                    new ImportDecision<LocalBook>(validNew, new Rejection("Reject")),
+                    new ImportDecision<LocalBook>(validKnown, new Rejection("Reject"))
+                });
+
+            Subject.Scan(new List<string> { _author.Path });
+
+            Mocker.GetMock<IMediaFileService>()
+                .Verify(x => x.AddMany(It.Is<List<BookFile>>(l => l.Count == 1 && l[0].Path == newValidFile)),
+                        Times.Once());
+
+            Mocker.GetMock<IMediaFileService>()
+                .Verify(x => x.Update(It.Is<List<BookFile>>(l =>
+                            l.Count == 1 &&
+                            l[0].Path == knownFile &&
+                            l[0].Modified == validKnown.Modified &&
+                            l[0].Size == validKnown.Size)),
+                        Times.Once());
+        }
     }
 }
