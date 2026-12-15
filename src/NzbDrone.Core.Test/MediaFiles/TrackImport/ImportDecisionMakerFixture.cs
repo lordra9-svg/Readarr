@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
@@ -312,7 +313,25 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport
             Mocker.GetMock<IAugmentingService>()
                   .Verify(c => c.Augment(It.IsAny<LocalBook>(), It.IsAny<bool>()), Times.Exactly(_fileInfos.Count));
 
-            ExceptionVerification.ExpectedErrors(3);
+            ExceptionVerification.ExpectedWarns(3);
+            decisions.Where(d => !d.Approved).Should().HaveCount(3);
+        }
+
+        [Test]
+        public void should_return_rejected_and_warn_when_reading_file_tags_fails()
+        {
+            GivenSpecifications(_pass1);
+
+            Mocker.GetMock<IMetadataTagService>()
+                  .Setup(s => s.ReadTags(It.IsAny<IFileInfo>()))
+                  .Throws(new FileNotFoundException("file vanished"));
+
+            var decisions = Subject.GetImportDecisions(_fileInfos, _idOverrides, null, _idConfig);
+
+            decisions.Should().ContainSingle();
+            decisions[0].Approved.Should().BeFalse();
+            decisions[0].Rejections.Should().Contain(r => r.Reason.Contains("Failed to process file: file vanished"));
+            ExceptionVerification.ExpectedWarns(_fileInfos.Count);
         }
 
         [Test]
@@ -378,7 +397,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport
 
             Subject.GetImportDecisions(_fileInfos, _idOverrides, null, _idConfig).Should().HaveCount(1);
 
-            ExceptionVerification.ExpectedErrors(1);
+            ExceptionVerification.ExpectedWarns(1);
         }
     }
 }

@@ -29,7 +29,8 @@ namespace NzbDrone.Core.Http
 
         public HttpResponse Get(HttpRequest request, bool useCache, TimeSpan ttl)
         {
-            var cached = _repo.FindByUrl(request.Url.ToString());
+            var url = request.Url.ToString();
+            var cached = _repo.FindByUrl(url);
 
             if (useCache && cached != null && cached.Expiry > DateTime.UtcNow)
             {
@@ -41,22 +42,16 @@ namespace NzbDrone.Core.Http
 
             if (!result.HasHttpError)
             {
-                if (cached == null)
-                {
-                    cached = new CachedHttpResponse
-                    {
-                        Url = request.Url.ToString(),
-                    };
-                }
-
                 var now = DateTime.UtcNow;
 
-                cached.LastRefresh = now;
-                cached.Expiry = now.Add(ttl);
-                cached.Value = result.Content;
-                cached.StatusCode = (int)result.StatusCode;
-
-                _repo.Upsert(cached);
+                _repo.UpsertByUrl(new CachedHttpResponse
+                {
+                    Url = url,
+                    LastRefresh = now,
+                    Expiry = now.Add(ttl),
+                    Value = result.Content,
+                    StatusCode = (int)result.StatusCode
+                });
             }
 
             return result;

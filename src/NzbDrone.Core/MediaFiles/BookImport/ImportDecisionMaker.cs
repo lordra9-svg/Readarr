@@ -106,22 +106,24 @@ namespace NzbDrone.Core.MediaFiles.BookImport
             {
                 _logger.ProgressInfo($"Reading file {i++}/{files.Count}");
 
-                var fileTrackInfo = _metadataTagService.ReadTags(file);
-
-                var localTrack = new LocalBook
-                {
-                    DownloadClientBookInfo = downloadClientItemInfo,
-                    FolderTrackInfo = folderInfo,
-                    Path = file.FullName,
-                    Part = fileTrackInfo.TrackNumbers.Any() ? fileTrackInfo.TrackNumbers.First() : 1,
-                    Size = file.Length,
-                    Modified = file.LastWriteTimeUtc,
-                    FileTrackInfo = fileTrackInfo,
-                    AdditionalFile = false
-                };
+                LocalBook localTrack = null;
 
                 try
                 {
+                    var fileTrackInfo = _metadataTagService.ReadTags(file);
+
+                    localTrack = new LocalBook
+                    {
+                        DownloadClientBookInfo = downloadClientItemInfo,
+                        FolderTrackInfo = folderInfo,
+                        Path = file.FullName,
+                        Part = fileTrackInfo.TrackNumbers.Any() ? fileTrackInfo.TrackNumbers.First() : 1,
+                        Size = file.Length,
+                        Modified = file.LastWriteTimeUtc,
+                        FileTrackInfo = fileTrackInfo,
+                        AdditionalFile = false
+                    };
+
                     // TODO fix otherfiles?
                     _augmentingService.Augment(localTrack, true);
                     localTracks.Add(localTrack);
@@ -132,9 +134,12 @@ namespace NzbDrone.Core.MediaFiles.BookImport
                 }
                 catch (Exception e)
                 {
-                    _logger.Error(e, "Couldn't import file. {0}", localTrack.Path);
+                    // The failure becomes a rejection the user sees, so it isn't an application error.
+                    _logger.Warn("Error processing file {0}: {1}", file.FullName, e.Message);
+                    _logger.Debug(e, "Error processing file {0}", file.FullName);
 
-                    decisions.Add(new ImportDecision<LocalBook>(localTrack, new Rejection("Unexpected error processing file")));
+                    var failedBook = localTrack ?? new LocalBook { Path = file.FullName };
+                    decisions.Add(new ImportDecision<LocalBook>(failedBook, new Rejection("Failed to process file: " + e.Message)));
                 }
             }
 

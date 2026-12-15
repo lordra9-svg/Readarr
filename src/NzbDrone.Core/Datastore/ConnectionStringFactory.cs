@@ -74,7 +74,12 @@ namespace NzbDrone.Core.Datastore
                 Username = _configFileProvider.PostgresUser,
                 Password = _configFileProvider.PostgresPassword,
                 Port = _configFileProvider.PostgresPort,
-                Enlist = false
+                Enlist = false,
+
+                // Skip the DISCARD ALL Npgsql sends when a pooled connection is reused. App
+                // connections keep no session state; anything that sets some must scope it to a
+                // transaction (SET LOCAL) or use an unpooled connection.
+                NoResetOnClose = true
             };
 
             return new DatabaseConnectionInfo(DatabaseType.PostgreSQL, connectionBuilder.ConnectionString);

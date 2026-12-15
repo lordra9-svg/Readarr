@@ -174,7 +174,13 @@ namespace NzbDrone.Core.MediaFiles
             var knownFiles = new List<BookFile>();
             folders.ForEach(x => knownFiles.AddRange(_mediaFileService.GetFilesWithBasePath(x)));
 
-            var newFiles = decisions
+            // A rejected decision can carry only a path when reading its tags failed. It has no size,
+            // quality or media info to store, so leave its file record alone until a later scan reads it.
+            var informativeDecisions = decisions
+                .Where(x => x.Item?.FileTrackInfo != null)
+                .ToList();
+
+            var newFiles = informativeDecisions
                 .ExceptBy(x => x.Item.Path, knownFiles, x => x.Path, PathEqualityComparer.Instance)
                 .Select(decision => new BookFile
                 {
@@ -196,7 +202,7 @@ namespace NzbDrone.Core.MediaFiles
 
             // finally update info on size/modified for existing files
             var updatedFiles = knownFiles
-                .Join(decisions,
+                .Join(informativeDecisions,
                       x => x.Path,
                       x => x.Item.Path,
                       (file, decision) => new
